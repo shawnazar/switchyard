@@ -17,5 +17,5 @@ Tasks that need a credential, such as refreshing a Codex `auth.json`, run as sep
 
 - A compromised controller can start jobs but cannot read credentials directly.
 - The controller cannot validate a login ahead of time. `CLILogin` readiness comes from job outcomes and object metadata, not from Secret contents.
-- `secretKeyRef` is namespace-local, so where login Secrets and job pods live must be decided (see the open question on Secret placement in the [design](../design.md#open-questions)). The answer cannot be "the controller copies them".
+- `secretKeyRef` is namespace-local, so login Secrets must sit in the job pod's namespace. [ADR 0006](0006-jobs-run-in-the-run-namespace.md) settles this: Jobs run in the run's namespace and a secret manager places the Secret there. The answer can never be "the controller copies them".
 - Secrets are created by the user or an external secret manager, never by switchyard. See [integrations](../integrations.md#secret-managers).

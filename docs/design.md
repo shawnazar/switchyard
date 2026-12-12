@@ -25,11 +25,11 @@ flowchart TB
   subgraph tenant[Tenant namespace]
     run[CLIRun]
     job["Job: run-attempt"]
+    sec[(Login Secret, placed by a secret manager)]
   end
   subgraph op[Operator namespace]
     ctrl[Controller]
     login[CLILogin]
-    sec[(Login Secret)]
     lease[("Lease per login slot")]
   end
   route[CLIRoute, cluster-scoped]
@@ -42,7 +42,7 @@ flowchart TB
   job --> s3[(S3 sink)]
 ```
 
-Where the login Secret lives relative to the job pod is an open question: `secretKeyRef` only works within the pod's own namespace. Options are listed under [Open questions](#open-questions).
+Jobs run in the CLIRun's namespace, and the login Secret is placed in that namespace by a secret manager operator. `secretKeyRef` is namespace-local, so this keeps every reference in the run resolvable and lets per-namespace policy govern the pods. See [ADR 0006](adr/0006-jobs-run-in-the-run-namespace.md).
 
 ## Resources (v1alpha1)
 
@@ -50,13 +50,13 @@ Full field sketch with YAML in the [API reference](api.md). Summary:
 
 - **CLIRun** (namespaced). One task. Either a `route` or an explicit `{cli, image, loginRef}` (pinned mode, no routing). Prompt inline or from a ConfigMap or Secret key. Workspace is a Git URL plus a full commit SHA. Settings: model, effort, maxTurns, timeoutSeconds, usageCap, allowedTools. Output to an S3 sink. `held` flag. Retry and fallback policy. The spec is immutable through CEL except `held`.
 - **CLIRoute** (cluster-scoped). Ordered candidates, each `{cli, image, loginSelector}`, plus an `allowedNamespaces` selector.
-- **CLILogin** (operator namespace; tenants cannot write it). One login of one person: `cli`, `secretRef` in the same namespace, `owner`, `maxConcurrent` (default 1). Status shows `cooldownUntil`, `activeRuns`, `lastQuotaEvent` and Ready / CoolingDown conditions.
+- **CLILogin** (operator namespace; tenants cannot write it). One login of one person: `cli`, `owner`, `secretRef` (resolved in the run's namespace), `allowedNamespaces`, optional `allowedImages`, `maxConcurrent` (default 1). Status shows `cooldownUntil`, `activeRuns`, `lastQuotaEvent` and Ready / CoolingDown conditions.
 
 ### CLIRun lifecycle
 
 | Condition | Meaning | Reasons when false |
 |---|---|---|
-| Admitted | Spec passed validation, the namespace may use the route, and a sandbox runtime is set (unless opted out) | `RouteNotAllowed`, `RouteNotFound`, `SandboxRequired` |
+| Admitted | Spec passed validation, the namespace may use the route and the login, and a sandbox runtime is set (unless opted out) | `RouteNotAllowed`, `RouteNotFound`, `LoginNotAllowed`, `SandboxRequired` |
 | Scheduled | A login slot is held and the Job exists | `Held`, `NoLoginAvailable`, `CoolingDown` |
 | Running | The Job's pod is running | |
 | Succeeded | The CLI exited 0 and artifacts were uploaded | `QuotaExhausted`, `Failed`, `Timeout`, `AttemptsExhausted` |
@@ -154,6 +154,5 @@ Details in [Integrations](integrations.md). In short:
 ## Open questions
 
 1. **API group.** We should not claim a domain we do not own. Options: a domain the owner registers (for example `switchyard.dev` if available), or `switchyard.shawnazar.github.io`. `x-k8s.io` is reserved for Kubernetes SIG projects. Examples use the placeholder `switchyard.example` until this is settled.
-2. **Secret placement.** `secretKeyRef` is namespace-local, but CLILogins and their Secrets live in the operator namespace. Options: run Jobs in the operator namespace (simplest, tenant sees results through status and S3), or have an external tool such as the Infisical or External Secrets operator place a copy in the tenant namespace. The controller must not copy it.
-3. **Gemini CLI.** Google's terms restrict third-party use of its OAuth. Support is pending a terms review; API keys may be the only acceptable path.
-4. **Usage reporting.** Each CLI reports usage differently. The common shape of `status.usage` is not settled.
+2. **Gemini CLI.** Google's terms restrict third-party use of its OAuth. Support is pending a terms review; API keys may be the only acceptable path.
+3. **Usage reporting.** Each CLI reports usage differently. The common shape of `status.usage` is not settled.

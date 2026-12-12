@@ -121,7 +121,7 @@ switchyard never creates or reads login Secrets ([ADR 0003](adr/0003-controller-
 - **Infisical operator**: an `InfisicalSecret` per login.
 - **Sealed Secrets**: commit the sealed form to Git.
 
-Each produces a plain Secret in the operator namespace, referenced by a `CLILogin`.
+Use one of these rather than hand-made Secrets; hand-made Secrets are a development shortcut. Each produces a plain Secret in every namespace whose runs use the login ([ADR 0006](adr/0006-jobs-run-in-the-run-namespace.md)). The `CLILogin` in the operator namespace names it through `secretRef`. Grant nobody `get` on Secrets in those namespaces.
 
 ## S3-compatible output
 

@@ -53,3 +53,4 @@ nav:
       - "0003 Controller never reads Secrets": adr/0003-controller-never-reads-secrets.md
       - "0004 Held runs for external schedulers": adr/0004-held-runs-external-scheduler.md
       - "0005 Sandbox required by default": adr/0005-sandbox-required-by-default.md
+      - "0006 Jobs run in the run's namespace": adr/0006-jobs-run-in-the-run-namespace.md

@@ -92,7 +92,7 @@ status:
     - {type: Succeeded, status: Unknown, reason: InProgress}
 ```
 
-`Admitted=False` reasons: `RouteNotFound`, `RouteNotAllowed`, `SandboxRequired`. `Scheduled=False` reasons: `Held`, `NoLoginAvailable`, `CoolingDown`. A run started without a sandbox (chart opt-out `sandbox.required: false`) also carries a warning condition `Unsandboxed`.
+`Admitted=False` reasons: `RouteNotFound`, `RouteNotAllowed`, `LoginNotAllowed`, `SandboxRequired`. `Scheduled=False` reasons: `Held`, `NoLoginAvailable`, `CoolingDown`. A run started without a sandbox (chart opt-out `sandbox.required: false`) also carries a warning condition `Unsandboxed`.
 
 ## CLIRoute
 
@@ -133,9 +133,14 @@ metadata:
 spec:
   cli: claude-code
   owner: alice                 # a single person; never a shared account
-  secretRef:
-    name: alice-claude-max     # same namespace
+  secretRef:                   # resolved in the namespace of the run that uses the login
+    name: alice-claude-max
     key: token
+  allowedNamespaces:           # namespaces whose runs may use this login
+    matchLabels:
+      switchyard.example/owner: alice
+  allowedImages:               # optional: registry prefixes or digests the token may be injected into
+    - ghcr.io/example/
   maxConcurrent: 1
 status:
   activeRuns: 1
@@ -145,8 +150,8 @@ status:
     run: team-a/fix-flaky-test
     resetsAt: "2026-12-11T17:00:00Z"
   conditions:
-    - {type: Ready, status: "True", reason: SecretPresent}
+    - {type: Ready, status: "True", reason: LastAttemptStarted}
     - {type: CoolingDown, status: "False", reason: QuotaAvailable}
 ```
 
-`Ready` reflects whether the referenced Secret exists, which the controller learns from job pod outcomes and metadata only. It never reads Secret data ([ADR 0003](adr/0003-controller-never-reads-secrets.md)).
+The login Secret lives in each namespace that uses the login, placed there by a secret manager ([ADR 0006](adr/0006-jobs-run-in-the-run-namespace.md)). The controller never reads it, not even its metadata ([ADR 0003](adr/0003-controller-never-reads-secrets.md)). `Ready` reflects recent attempt outcomes: when the kubelet cannot resolve the `secretKeyRef`, the pod reports `CreateContainerConfigError`, the attempt fails with `LoginSecretMissing`, and `Ready` turns False with that reason.
