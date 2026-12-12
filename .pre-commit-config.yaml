@@ -27,5 +27,5 @@ repos:
       - id: no-em-dashes
         name: no em dashes
         language: pygrep
-        entry: '—'
+        entry: '\xe2\x80\x94'
         exclude: ^site/
