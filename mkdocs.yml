@@ -44,6 +44,7 @@ nav:
   - Home: index.md
   - Design: design.md
   - API reference: api.md
+  - API stability: api-stability.md
   - Integrations: integrations.md
   - Threat model: threat-model.md
   - Terms of use: terms.md
