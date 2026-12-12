@@ -25,6 +25,7 @@ RUN CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH} go build -a -o ma
 RUN CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH} go build -a -o fakecli ./cmd/fakecli
 RUN CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH} go build -a -o clone ./cmd/clone
 RUN CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH} go build -a -o entrypoint ./cmd/entrypoint
+RUN CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH} go build -a -o uploader ./cmd/uploader
 
 # Entrypoint for CLI images: holds only the binary. A CLI image copies it in
 # (see docs/cli-images.md); switchyard does not redistribute any CLI.
@@ -36,6 +37,12 @@ FROM cgr.dev/chainguard/git@sha256:51d2c18b138513d8c67a0e42112dfbb225e8ab9a68787
 COPY --from=builder /workspace/clone /usr/local/bin/clone
 USER 65532:65532
 ENTRYPOINT ["/usr/local/bin/clone"]
+
+# Uploader sidecar: the only container with the S3 credentials.
+FROM gcr.io/distroless/static:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5 AS uploader
+COPY --from=builder /workspace/uploader /uploader
+USER 65532:65532
+ENTRYPOINT ["/uploader"]
 
 # Fake CLI for envtest, e2e and the quickstart. It calls no provider and needs no credentials.
 FROM gcr.io/distroless/static:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5 AS fakecli

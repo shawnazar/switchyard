@@ -46,11 +46,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Build the manager, clone, entrypoint and fake CLI images
+      - name: Build the manager, clone, entrypoint, uploader and fake CLI images
         run: |
           docker build -t switchyard-manager:ci .
           docker build --target clone -t switchyard-clone:ci .
           docker build --target entrypoint -t switchyard-entrypoint:ci .
+          docker build --target uploader -t switchyard-uploader:ci .
           docker build --target fakecli -t switchyard-fakecli:ci .
       - name: Clone image refuses unsafe input and has git
         run: |
@@ -61,6 +62,41 @@ jobs:
             -e SWITCHYARD_WORKSPACE=/tmp/w -e SWITCHYARD_TERMINATION_LOG=/tmp/report switchyard-clone:ci
           code=$?
           if [ "$code" != 1 ]; then echo "clone: exit $code, want 1"; exit 1; fi
+      - name: Uploader uploads to an S3-compatible store and refuses symlinks
+        env:
+          SEAWEEDFS: docker.io/chrislusf/seaweedfs@sha256:80f494e312a741435902d0fad7b69affaad6f1098905d07f142366f98b257dd4
+        run: |
+          set -eu
+          work="$(mktemp -d)"
+          # Throwaway credentials for this job's private store only.
+          access="ci$(openssl rand -hex 8)"
+          secret="$(openssl rand -hex 20)"
+          mkdir "$work/out"
+          printf '{"identities":[{"name":"ci","credentials":[{"accessKey":"%s","secretKey":"%s"}],"actions":["Admin","Read","Write","List"]}]}' "$access" "$secret" > "$work/s3.json"
+          printf '{"type":"result"}\n' > "$work/out/stream.jsonl"
+          printf '{"type":"result"}' > "$work/out/result.json"
+          ln -s /proc/self/environ "$work/out/patch.diff"
+          chmod -R a+rX "$work"
+          docker network create s3e2e
+          docker run -d --name sw --network s3e2e -v "$work/s3.json:/s3.json:ro" "$SEAWEEDFS" \
+            server -s3 -s3.config=/s3.json -s3.port=8333
+          for _ in $(seq 1 30); do
+            docker exec sw sh -c 'echo "s3.bucket.create -name runs" | weed shell' 2>/dev/null | grep -q 'created bucket' && break
+            sleep 2
+          done
+          docker run -d --name up --network s3e2e --read-only --cap-drop=ALL --security-opt no-new-privileges --tmpfs /tmp \
+            -v "$work/out:/switchyard/out:ro" -e SWITCHYARD_S3_ENDPOINT=http://sw:8333 -e SWITCHYARD_S3_BUCKET=runs \
+            -e SWITCHYARD_S3_PREFIX=ci/ns/task-uid/0 -e SWITCHYARD_S3_ADDRESSING=Path -e SWITCHYARD_UPLOAD_TIMEOUT_SECONDS=30 \
+            -e AWS_ACCESS_KEY_ID="$access" -e AWS_SECRET_ACCESS_KEY="$secret" \
+            switchyard-uploader:ci
+          sleep 2
+          docker stop -t 60 up
+          docker logs up 2>&1 | grep -q 'patch.diff: is a symlink'
+          listing="$(docker exec sw sh -c 'echo "fs.ls /buckets/runs/ci/ns/task-uid/0" | weed shell')"
+          echo "$listing"
+          echo "$listing" | grep -q result.json
+          echo "$listing" | grep -q stream.jsonl
+          if echo "$listing" | grep -q patch.diff; then echo "symlink was uploaded"; exit 1; fi
       - name: Fake CLI follows the exit code contract
         run: |
           set +e

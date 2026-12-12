@@ -125,7 +125,7 @@ Use one of these rather than hand-made Secrets; hand-made Secrets are a developm
 
 ## S3-compatible output
 
-Any S3-compatible store works: AWS S3, MinIO, SeaweedFS. The run's `output.s3` gives the endpoint, bucket, prefix and credentials (as `secretKeyRef`, passed to the job pod only). Path-style addressing is configurable for stores that need it.
+Any S3-compatible store works: AWS S3, MinIO, SeaweedFS. The run's `output.s3` gives the endpoint, bucket, prefix and credentials (as `secretKeyRef`, passed to the job pod only). Path-style addressing is the default (`addressing: Path`); set `VirtualHosted` for stores that need bucket-in-hostname URLs. `region` defaults to `us-east-1` for request signing. The credentials need only `s3:PutObject` on the prefix.
 
 ## Cost and usage
 

@@ -150,6 +150,8 @@ spec:
           value: team-a/team-a/summarize-todos-6f0d3c1a-1111-4222-8333-944455556666/2/
         - name: SWITCHYARD_S3_ADDRESSING
           value: Path
+        - name: SWITCHYARD_UPLOAD_TIMEOUT_SECONDS
+          value: "100"
         - name: SWITCHYARD_OUTPUT_DIR
           value: /switchyard/out
         - name: HOME

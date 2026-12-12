@@ -6,6 +6,8 @@ FAKECLI_IMG ?= switchyard-fakecli:latest
 ENTRYPOINT_IMG ?= switchyard-entrypoint:latest
 # Image for the clone init container.
 CLONE_IMG ?= switchyard-clone:latest
+# Image for the uploader sidecar.
+UPLOADER_IMG ?= switchyard-uploader:latest
 # YEAR defines the year value used for substituting the YEAR placeholder in the boilerplate header.
 YEAR ?= $(shell date +%Y)
 
@@ -116,6 +118,10 @@ PLATFORMS ?= linux/arm64,linux/amd64,linux/s390x,linux/ppc64le
 .PHONY: docker-build-entrypoint
 docker-build-entrypoint: ## Build the image that carries the CLI entrypoint binary.
 	$(CONTAINER_TOOL) build --target entrypoint -t ${ENTRYPOINT_IMG} .
+
+.PHONY: docker-build-uploader
+docker-build-uploader: ## Build the uploader sidecar image.
+	$(CONTAINER_TOOL) build --target uploader -t ${UPLOADER_IMG} .
 
 .PHONY: docker-build-clone
 docker-build-clone: ## Build the clone init container image.

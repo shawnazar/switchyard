@@ -23,6 +23,8 @@
 /internal/podsecurity/        @shawnazar
 
 # Entrypoints that handle credentials and quota detection
+/internal/upload/                @shawnazar
+/cmd/uploader/                   @shawnazar
 /internal/quota/                 @shawnazar
 /internal/entrypoint/            @shawnazar
 /cmd/entrypoint/              @shawnazar

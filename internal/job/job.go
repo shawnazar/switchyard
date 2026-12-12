@@ -45,6 +45,7 @@ import (
 
 	switchyardv1alpha1 "github.com/shawnazar/switchyard/api/v1alpha1"
 	"github.com/shawnazar/switchyard/internal/runner"
+	"github.com/shawnazar/switchyard/internal/upload"
 )
 
 // Container names.
@@ -419,19 +420,21 @@ func uploaderContainer(cfg Config, task *switchyardv1alpha1.AgentTask, attempt i
 		addressing = "Path"
 	}
 	env := []corev1.EnvVar{
-		{Name: "SWITCHYARD_S3_ENDPOINT", Value: s3.Endpoint},
-		{Name: "SWITCHYARD_S3_BUCKET", Value: s3.Bucket},
-		{Name: "SWITCHYARD_S3_PREFIX", Value: ArtifactPrefix(task, attempt)},
-		{Name: "SWITCHYARD_S3_ADDRESSING", Value: addressing},
+		{Name: upload.EnvEndpoint, Value: s3.Endpoint},
+		{Name: upload.EnvBucket, Value: s3.Bucket},
+		{Name: upload.EnvPrefix, Value: ArtifactPrefix(task, attempt)},
+		{Name: upload.EnvAddressing, Value: addressing},
+		// Leaves time to write the report before the grace period ends.
+		{Name: upload.EnvTimeoutSeconds, Value: strconv.FormatInt(max(cfg.UploadGraceSeconds-20, 10), 10)},
 		{Name: runner.EnvOutputDir, Value: runner.DefaultOutputDir},
 		{Name: envHome, Value: tmpDir},
 	}
-	env = appendIf(env, "AWS_REGION", s3.Region)
+	env = appendIf(env, upload.EnvRegion, s3.Region)
 	if c := s3.Credentials.AccessKeyID; c != nil {
-		env = append(env, secretEnv("AWS_ACCESS_KEY_ID", c.Name, c.Key))
+		env = append(env, secretEnv(upload.EnvAccessKeyID, c.Name, c.Key))
 	}
 	if c := s3.Credentials.SecretAccessKey; c != nil {
-		env = append(env, secretEnv("AWS_SECRET_ACCESS_KEY", c.Name, c.Key))
+		env = append(env, secretEnv(upload.EnvSecretKey, c.Name, c.Key))
 	}
 	return corev1.Container{
 		Name:            UploaderContainer,
