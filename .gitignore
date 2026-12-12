@@ -25,3 +25,25 @@ __pycache__/
 .vscode/
 *.swp
 .DS_Store
+
+# Credentials: never commit these
+kubeconfig
+*.kubeconfig
+.kube/
+.env
+.env.*
+!.env.example
+auth.json
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+.credentials.json
+# CLI credential and state directories
+.claude/
+.codex/
+.gemini/
+.copilot/
+.config/gh/
+.config/github-copilot/
