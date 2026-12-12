@@ -1,1 +1,31 @@
+# Default owner for everything.
 * @shawnazar
+
+# Sensitive paths. Listed explicitly so they keep a required reviewer
+# even if ownership of the rest of the repository is ever split.
+# The main ruleset requires Code Owner review.
+
+# CI, workflows, repository automation and policy scripts
+/.github/                     @shawnazar
+/hack/                        @shawnazar
+/.pre-commit-config.yaml      @shawnazar
+/renovate.json                @shawnazar
+
+# Controller RBAC and admission policy
+/config/rbac/                 @shawnazar
+/config/policy/               @shawnazar
+
+# Helm chart, including its RBAC and pod templates
+/charts/                      @shawnazar
+
+# Job builder and pod-security code
+/internal/job/                @shawnazar
+/internal/podsecurity/        @shawnazar
+
+# Entrypoints that handle credentials and quota detection
+/cmd/entrypoint/              @shawnazar
+
+# Decisions and security policy
+/docs/adr/                    @shawnazar
+/docs/threat-model.md         @shawnazar
+/SECURITY.md                  @shawnazar
