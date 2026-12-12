@@ -41,8 +41,10 @@ Docs:
 
 ```sh
 python3 -m venv .venv && . .venv/bin/activate
-pip install -r docs/requirements.txt
+pip install --require-hashes --no-deps -r docs/requirements.txt
 mkdocs serve        # or: mkdocs build --strict
 ```
+
+To change a docs dependency, edit `docs/requirements.in`, then regenerate the hashed lock file with Python 3.13: `cd docs && pip-compile --generate-hashes --strip-extras --allow-unsafe -o requirements.txt requirements.in`.
 
 Go development setup (kubebuilder, envtest, kind, Chainsaw) will be documented once code exists.

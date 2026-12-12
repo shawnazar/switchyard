@@ -6,7 +6,10 @@
     ":semanticCommits"
   ],
   "labels": ["dependencies"],
+  "pip-compile": {
+    "managerFilePatterns": ["/(^|/)docs/requirements\\.txt$/"]
+  },
   "pip_requirements": {
-    "fileMatch": ["(^|/)docs/requirements\\.txt$"]
+    "enabled": false
   }
 }
