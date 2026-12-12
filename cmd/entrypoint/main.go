@@ -55,5 +55,9 @@ func run(ctx context.Context) (runner.Report, int) {
 	if o.CLI == "" {
 		o.CLI = "claude"
 	}
-	return entrypoint.Run(ctx, &entrypoint.ClaudeCode{}, o)
+	cc, err := entrypoint.NewClaudeCode()
+	if err != nil {
+		return runner.Report{Result: switchyardv1alpha1.RunResultFailed, Message: err.Error()}, 1
+	}
+	return entrypoint.Run(ctx, cc, o)
 }

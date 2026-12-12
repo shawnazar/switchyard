@@ -1,0 +1,36 @@
+# Detection rules for Claude Code's stream-json output (print mode).
+# Field names follow the Agent SDK message types:
+# https://code.claude.com/docs/en/agent-sdk/typescript
+# Change these rules only with a fixture in testdata/claude-code that shows the
+# new output, and bump version. Unknown fields and events are ignored.
+cli: claude-code
+version: 1
+result:
+  match: {type: result}
+  subtype: subtype
+  successSubtypes: [success]
+  isError: is_error
+  errors: errors
+  usage:
+    inputTokens: usage.input_tokens
+    outputTokens: usage.output_tokens
+    cacheReadTokens: usage.cache_read_input_tokens
+    turns: num_turns
+    durationMs: duration_ms
+    costUSD: total_cost_usd
+limits:
+  # SDKRateLimitEvent. The docs give status, resetsAt and utilization but not
+  # their units or a per-window kind, so both epoch seconds and milliseconds are
+  # accepted and the kind is read from rateLimitType when present.
+  - match: {type: rate_limit_event}
+    object: rate_limit_info
+    status: status
+    exhausted: [rejected]
+    resetsAt: resetsAt
+    utilization: utilization
+    kind: [rateLimitType]
+    defaultKind: unknown
+# Checked, case-insensitively, against an error result's errors and text when no
+# limit event was seen. From the error reference's titles for usage limits.
+limitMessages:
+  - "hit your (session|weekly|5-hour|usage) limit"

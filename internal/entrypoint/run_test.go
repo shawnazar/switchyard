@@ -110,11 +110,20 @@ func signalIgnore() { signal.Ignore(syscall.SIGTERM) }
 // testAdapter is ClaudeCode plus the fake's mode, so the fake gets it through
 // the same environment allowlist the real CLI gets.
 type testAdapter struct {
-	ClaudeCode
+	*ClaudeCode
 	extra []string
 }
 
 func (a *testAdapter) Env() []string { return append(a.ClaudeCode.Env(), a.extra...) }
+
+func newTestAdapter(t *testing.T, extra ...string) *testAdapter {
+	t.Helper()
+	cc, err := NewClaudeCode()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return &testAdapter{ClaudeCode: cc, extra: extra}
+}
 
 type run struct {
 	rep    runner.Report
@@ -139,7 +148,7 @@ func runFake(t *testing.T, mode string, edit func(*Options), extra ...string) ru
 	if edit != nil {
 		edit(&o)
 	}
-	a := &testAdapter{extra: append([]string{fakeModeEnv + "=" + mode}, extra...)}
+	a := newTestAdapter(t, append([]string{fakeModeEnv + "=" + mode}, extra...)...)
 	rep, code := Run(context.Background(), a, o)
 	r := run{rep: rep, code: code, ws: ws, out: out}
 	if f, err := os.Open(filepath.Join(out, runner.StreamFile)); err == nil {

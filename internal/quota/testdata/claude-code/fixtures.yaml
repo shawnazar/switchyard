@@ -1,0 +1,22 @@
+# Expected outcomes for each fixture. provenance is "captured" (real CLI output,
+# scrubbed with hack/scrub-fixture) or "synthetic" (written from the documented
+# schema). Replace synthetic fixtures with captured ones when available.
+- file: success.jsonl
+  provenance: synthetic
+  want: {subtype: success, isError: false, limitHit: false, turns: 4, inputTokens: 1200, costUSD: "0.3142",
+         meters: [{kind: five_hour, utilization: "0.42", resetsAt: "2026-12-22T16:00:00Z"}]}
+- file: limit-rejected.jsonl
+  provenance: synthetic
+  want: {subtype: error_during_execution, isError: true, limitHit: true, resetsAt: "2026-12-22T16:00:00Z",
+         meters: [{kind: seven_day, utilization: "0.9", resetsAt: "2026-12-27T16:00:00Z"},
+                  {kind: five_hour, utilization: "1", resetsAt: "2026-12-22T16:00:00Z"}]}
+- file: limit-message.jsonl
+  provenance: synthetic
+  want: {subtype: success, isError: true, limitHit: true}
+- file: max-turns.jsonl
+  provenance: synthetic
+  want: {subtype: error_max_turns, isError: true, limitHit: false, turns: 2, costUSD: "0.0500"}
+- file: unknown-fields.jsonl
+  provenance: synthetic
+  want: {subtype: success, isError: false, limitHit: false, turns: 1, inputTokens: 1,
+         meters: [{kind: unknown}]}

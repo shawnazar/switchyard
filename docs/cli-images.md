@@ -58,4 +58,4 @@ claude --print --output-format stream-json --verbose \
 - **Timeout:** the CLI runs in its own process group. At `settings.timeoutSeconds` the whole group gets SIGTERM, then SIGKILL 10 seconds later. The result is `Timeout` (exit 124).
 - **Artifacts:** it writes `stream.jsonl` (the raw stream), `result.json` (the final result event) and `patch.diff`.
 - **The patch:** it is built after the process group is gone, in a fresh git directory that reads only the original objects. A filter, hook or fsmonitor command the agent planted in the workspace's `.git` never runs. Over 10 MiB, the result is `PatchTooLarge`.
-- **Usage limits:** a `rate_limit_event` with status `rejected` gives `QuotaExhausted` (exit 75). The reset time and meters go in the termination message.
+- **Usage limits:** a `rate_limit_event` with status `rejected`, or an error result whose text says a usage limit was hit, gives `QuotaExhausted` (exit 75). The reset time and the meters (by `rateLimitType`) go in the termination message. The rules are in `internal/quota/rules/claude-code.yaml`.

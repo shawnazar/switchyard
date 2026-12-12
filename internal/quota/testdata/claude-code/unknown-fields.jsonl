@@ -1,0 +1,5 @@
+not json at all
+{"type":"system","subtype":"api_retry","attempt":1,"max_retries":10,"retry_delay_ms":500,"error_status":529,"error":"overloaded"}
+{"type":"something_new","payload":{"x":1}}
+{"type":"rate_limit_event","rate_limit_info":{"status":"allowed","newField":true}}
+{"type":"result","subtype":"success","is_error":false,"result":"ok","num_turns":1,"usage":{"input_tokens":1,"output_tokens":1,"future_tokens":9},"session_id":"00000000-0000-0000-0000-000000000001"}
