@@ -1,12 +1,29 @@
 name: Feature request
 description: Suggest a change or addition.
-labels: [enhancement, triage]
+labels: [enhancement, kind/feature, triage]
 body:
   - type: textarea
     id: problem
     attributes:
       label: Problem
       description: What are you trying to do, and what gets in the way?
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: Where the problem or change is. Used to label the issue.
+      options:
+        - API and CRDs
+        - Controller
+        - Job pods
+        - Entrypoint and quota detection
+        - Helm chart
+        - Release and images
+        - Observability
+        - Docs
+        - Not sure
     validations:
       required: true
   - type: textarea

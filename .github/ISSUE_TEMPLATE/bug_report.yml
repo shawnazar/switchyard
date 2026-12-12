@@ -14,6 +14,23 @@ body:
       description: What you saw, and what you expected instead.
     validations:
       required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: Where the problem or change is. Used to label the issue.
+      options:
+        - API and CRDs
+        - Controller
+        - Job pods
+        - Entrypoint and quota detection
+        - Helm chart
+        - Release and images
+        - Observability
+        - Docs
+        - Not sure
+    validations:
+      required: true
   - type: textarea
     id: repro
     attributes:

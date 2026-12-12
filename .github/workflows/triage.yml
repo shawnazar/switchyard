@@ -1,0 +1,90 @@
+name: Triage
+
+on:
+  issues:
+    types: [opened]
+  schedule:
+    - cron: "23 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: triage
+  cancel-in-progress: false
+
+jobs:
+  label-area:
+    name: label area
+    if: github.event_name == 'issues'
+    runs-on: ubuntu-24.04
+    permissions:
+      issues: write # add an area label
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      NUMBER: ${{ github.event.issue.number }}
+      BODY: ${{ github.event.issue.body }}
+    steps:
+      - name: Map the issue form's Area answer to a label
+        run: |
+          # The body is untrusted: it is only compared against fixed strings, never executed.
+          area=$(printf '%s\n' "$BODY" | awk '/^### Area/{getline; getline; print; exit}')
+          case "$area" in
+            "API and CRDs") label=area/api ;;
+            "Controller") label=area/controller ;;
+            "Job pods") label=area/jobs ;;
+            "Entrypoint and quota detection") label=area/entrypoint ;;
+            "Helm chart") label=area/helm ;;
+            "Release and images") label=area/release ;;
+            "Observability") label=area/observability ;;
+            "Docs") label=area/docs ;;
+            *) label="" ;;
+          esac
+          if [ -n "$label" ]; then
+            gh issue edit "$NUMBER" -R "$REPO" --add-label "$label"
+          fi
+
+  stale-questions:
+    name: stale questions
+    if: github.event_name != 'issues'
+    runs-on: ubuntu-24.04
+    permissions:
+      issues: write # label and close stale question issues
+    steps:
+      - uses: actions/stale@4391f3da665fdf50b6810c1a66712fb9ba21aa93 # v11.0.0
+        with:
+          # Only questions go stale. Bugs and feature requests never do.
+          only-issue-labels: question
+          days-before-issue-stale: 30
+          days-before-issue-close: 14
+          days-before-pr-stale: -1
+          days-before-pr-close: -1
+          stale-issue-label: stale
+          stale-issue-message: >
+            This question has had no activity for 30 days. It will close in 14 days
+            unless someone comments. Discussions is the best place for questions.
+          close-issue-message: Closed after 44 days without activity. Reopen or start a Discussion if it still matters.
+
+  lock-closed:
+    name: lock old closed threads
+    if: github.event_name != 'issues'
+    runs-on: ubuntu-24.04
+    permissions:
+      issues: write # lock closed issues
+      pull-requests: write # lock closed pull requests
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - name: Lock issues and PRs closed for more than 90 days
+        run: |
+          cutoff=$(date -u -d '90 days ago' +%Y-%m-%d)
+          gh api -X GET search/issues --paginate \
+            -f q="repo:${REPO} is:closed is:unlocked closed:<${cutoff}" \
+            --jq '.items[].number' |
+          while read -r n; do
+            gh api -X PUT "repos/${REPO}/issues/${n}/lock" -f lock_reason=resolved --silent
+            echo "locked #${n}"
+          done
