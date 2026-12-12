@@ -14,8 +14,8 @@ No dates. Each milestone ends with a tagged release and updated docs. v0.1 is de
 - **Claude Code only.**
 - `CLIRun` in pinned mode: explicit CLI, image (by digest) and login. One attempt. No routing, no fallback.
 - `held` runs released by an external scheduler; `CLILogin` status (`activeRuns`, `cooldownUntil`, `lastQuotaEvent`) published for it.
-- `CLILogin` with Lease slots and `maxConcurrent`, `allowedNamespaces`, `allowedImages`, one login per owner and CLI (ADR 0007).
-- Job in the run's namespace (ADR 0006), login from a Secret placed by a secret manager, env `secretKeyRef` only.
+- `CLILogin` with Lease slots and `maxConcurrent`, `allowedNamespaces`, `allowedImages`, one login per owner and CLI ([ADR 0007](adr/0007-one-login-per-owner-and-cli.md)).
+- Job in the run's namespace ([ADR 0006](adr/0006-jobs-run-in-the-run-namespace.md)), login from a Secret placed by a secret manager, env `secretKeyRef` only.
 - Job hardening: restricted PSS, sandbox runtime required by default with explicit opt-out, read-only root, no ServiceAccount token, no Secret volumes, digest-pinned images.
 - Workspace from a Git URL at a full commit SHA.
 - Per-run settings: model, effort, max turns, timeout, usage cap, allowed tools.
