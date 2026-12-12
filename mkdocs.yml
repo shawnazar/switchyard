@@ -55,3 +55,4 @@ nav:
       - "0005 Sandbox required by default": adr/0005-sandbox-required-by-default.md
       - "0006 Jobs run in the run's namespace": adr/0006-jobs-run-in-the-run-namespace.md
       - "0007 One login per owner and CLI": adr/0007-one-login-per-owner-and-cli.md
+      - "0008 Job pod shape and credential separation": adr/0008-job-pod-shape-and-credential-separation.md

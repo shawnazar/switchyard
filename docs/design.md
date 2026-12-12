@@ -88,14 +88,25 @@ Each login has `maxConcurrent` slots, each backed by a `coordination.k8s.io/v1` 
 
 - Deterministic name `<run>-<attempt>`, so a retried reconcile finds the existing Job instead of creating a second one.
 - `restartPolicy: Never`, `backoffLimit: 0`; retries are attempts owned by the controller, not pod restarts.
-- `activeDeadlineSeconds` from `settings.timeoutSeconds`.
+- One timeout enforced twice: the entrypoint stops the CLI at `settings.timeoutSeconds`, and `activeDeadlineSeconds` is set slightly higher.
 - `podFailurePolicy` with `FailJob` on exit code 75, so a quota hit fails fast and is distinguishable from other failures.
 - `ttlSecondsAfterFinished` so finished Jobs do not pile up.
+- `settings.retries` defaults to 0 and covers ordinary failures only. `QuotaExhausted`, `LoginSecretMissing`, `CommitMismatch` and `PatchTooLarge` never retry inside switchyard ([ADR 0008](adr/0008-job-pod-shape-and-credential-separation.md)).
 - A **finalizer** on CLIRun deletes its Job and frees its Lease. Owner references cannot cross namespaces, so the Lease in the operator namespace needs explicit cleanup.
+
+### Containers
+
+Each pod has three containers, each holding one credential ([ADR 0008](adr/0008-job-pod-shape-and-credential-separation.md)):
+
+- a clone init container with the optional Git credentials, which fails the run as `CommitMismatch` unless `HEAD` equals the requested SHA;
+- the CLI container with only the login token;
+- an upload container with only the S3 credentials, which waits for the CLI and uploads the artifacts.
+
+Artifacts go under `<prefix>/<namespace>/<run>-<uid>/<attempt>/`: `stream.jsonl`, `result.json` and a size-capped `patch.diff`. The runner never pushes to Git.
 
 ### Entrypoint
 
-A small entrypoint wraps each CLI. It maps per-CLI environment variables, captures the raw stream (for example Claude Code's `stream-json`), writes the final result file, and maps each CLI's usage-limit message to exit code 75 with the reset time written to the termination message. It does not change prompts or responses. Patterns come from Kelos ([ADR 0002](adr/0002-build-new-borrow-from-kelos.md)).
+A small entrypoint wraps each CLI. It maps per-CLI environment variables, captures the raw stream (for example Claude Code's `stream-json`), writes the final result file, and maps each CLI's usage-limit message to exit code 75 with the reset time written to the termination message. It also reports the CLI's quota meters, read by kind, and its usage figures. It does not change prompts or responses. For Claude Code it sets `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1` and starts the CLI with `--setting-sources user`, so settings in the untrusted repository are not loaded. Patterns come from Kelos ([ADR 0002](adr/0002-build-new-borrow-from-kelos.md)).
 
 Codex subscription logins use an `auth.json` that needs periodic refresh. A separate CronJob refreshes it, so the controller still never reads the Secret.
 
@@ -106,7 +117,8 @@ Codex subscription logins use an `auth.json` that needs periodic refresh. A sepa
 - Restricted Pod Security Standard: `runAsNonRoot`, `readOnlyRootFilesystem`, drop ALL capabilities, seccomp `RuntimeDefault`, no privilege escalation.
 - `automountServiceAccountToken: false`.
 - Sandbox runtime required by default ([ADR 0005](adr/0005-sandbox-required-by-default.md)). `sandbox.runtimeClassName` defaults to `gvisor`; Kata or any RuntimeClass works, overridable per route or run. With `sandbox.required: true` (default) a run without one gets `Admitted=False, reason=SandboxRequired`. `sandbox.required: false` is an explicit opt-out for kind and similar clusters; those runs get an `Unsandboxed` warning condition and Event.
-- Credentials only through `env` with `secretKeyRef`. No Secret volumes.
+- Credentials only through `env` with `secretKeyRef`, one credential per container. No Secret volumes.
+- No environment passthrough except `TRACEPARENT` and `OTEL_*`. Admission refuses variables that change the provider or billing, such as `ANTHROPIC_API_KEY`, `ANTHROPIC_BASE_URL` or `CLAUDE_CODE_USE_*`.
 - Images pinned by digest, supplied per route or per run.
 - Default-deny NetworkPolicy with an egress allowlist per CLI (provider API hosts, the Git host, the S3 endpoint, DNS).
 

@@ -30,8 +30,10 @@ spec:
     effort: medium
     maxTurns: 40
     timeoutSeconds: 3600
-    usageCap: ""               # CLI-specific cap, passed through when supported
+    maxBudgetUSD: ""           # usage cap, passed to the CLI when supported
+    retries: 0                 # ordinary failures only; quota and setup failures never retry
     allowedTools: [Read, Edit, Bash]
+    disallowedTools: []
   output:
     s3:
       endpoint: https://s3.example.internal
@@ -78,13 +80,20 @@ status:
       login: alice-claude-code
       jobName: fix-flaky-test-2
       result: Running
-  artifacts:
-    result: s3://switchyard-runs/team-a/fix-flaky-test/2/result.md
-    stream: s3://switchyard-runs/team-a/fix-flaky-test/2/stream.jsonl
+  result: ""                   # Succeeded | QuotaExhausted | Failed | Timeout | LoginSecretMissing | CommitMismatch | PatchTooLarge
+  artifacts:                   # <prefix>/<namespace>/<run>-<uid>/<attempt>/
+    result: s3://switchyard-runs/team-a/team-a/fix-flaky-test-6f1c2b9a/2/result.json
+    stream: s3://switchyard-runs/team-a/team-a/fix-flaky-test-6f1c2b9a/2/stream.jsonl
+    patch: s3://switchyard-runs/team-a/team-a/fix-flaky-test-6f1c2b9a/2/patch.diff
+  quota:
+    exhausted: false
+    meters:                    # as the CLI last reported them, read by kind
+      - {kind: five_hour, utilization: 0.42, resetsAt: "2026-12-11T17:00:00Z"}
   usage:
     inputTokens: 0
     outputTokens: 0
     turns: 0
+    costUSD: "0"               # an estimate as reported by the CLI; on a subscription it is not money spent
   conditions:
     - {type: Admitted, status: "True", reason: Admitted}
     - {type: Scheduled, status: "True", reason: LeaseAcquired}
