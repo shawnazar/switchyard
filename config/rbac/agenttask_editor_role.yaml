@@ -11,12 +11,12 @@ metadata:
   labels:
     app.kubernetes.io/name: switchyard
     app.kubernetes.io/managed-by: kustomize
-  name: clilogin-editor-role
+  name: agenttask-editor-role
 rules:
 - apiGroups:
   - switchyard.shawnazar.me
   resources:
-  - clilogins
+  - agenttasks
   verbs:
   - create
   - delete
@@ -28,6 +28,6 @@ rules:
 - apiGroups:
   - switchyard.shawnazar.me
   resources:
-  - clilogins/status
+  - agenttasks/status
   verbs:
   - get

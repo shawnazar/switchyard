@@ -21,8 +21,8 @@ import (
 	"k8s.io/apimachinery/pkg/runtime"
 )
 
-// CLILoginSpec is one login of one person.
-type CLILoginSpec struct {
+// AgentAccountSpec is one login of one person.
+type AgentAccountSpec struct {
 	// cli is the CLI this login is for.
 	// +required
 	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="cli is immutable"
@@ -96,9 +96,9 @@ type QuotaEvent struct {
 	ResetsAt *metav1.Time `json:"resetsAt,omitempty"`
 }
 
-// CLILoginStatus is published for external schedulers.
+// AgentAccountStatus is published for external schedulers.
 // +kubebuilder:validation:MinProperties=1
-type CLILoginStatus struct {
+type AgentAccountStatus struct {
 	// conditions are Ready and CoolingDown.
 	// +optional
 	// +listType=map
@@ -136,15 +136,15 @@ type CLILoginStatus struct {
 
 // +kubebuilder:object:root=true
 // +kubebuilder:subresource:status
-// +kubebuilder:validation:XValidation:rule="self.metadata.name == self.spec.owner + '-' + self.spec.cli",message="a CLILogin must be named <owner>-<cli>, so a person has at most one login per CLI"
+// +kubebuilder:validation:XValidation:rule="self.metadata.name == self.spec.owner + '-' + self.spec.cli",message="an AgentAccount must be named <owner>-<cli>, so a person has at most one login per CLI"
 // +kubebuilder:printcolumn:name="Owner",type=string,JSONPath=`.spec.owner`
 // +kubebuilder:printcolumn:name="CLI",type=string,JSONPath=`.spec.cli`
 // +kubebuilder:printcolumn:name="Active",type=integer,JSONPath=`.status.activeRuns`
 // +kubebuilder:printcolumn:name="Cooldown until",type=date,JSONPath=`.status.cooldownUntil`
 // +kubebuilder:printcolumn:name="Age",type=date,JSONPath=`.metadata.creationTimestamp`
 
-// CLILogin is one login of one person for one CLI. It lives in the operator namespace.
-type CLILogin struct {
+// AgentAccount is one login of one person for one CLI. It lives in the operator namespace.
+type AgentAccount struct {
 	metav1.TypeMeta `json:",inline"`
 
 	// metadata is standard object metadata.
@@ -153,25 +153,25 @@ type CLILogin struct {
 
 	// spec is the login.
 	// +required
-	Spec CLILoginSpec `json:"spec,omitzero"`
+	Spec AgentAccountSpec `json:"spec,omitzero"`
 
 	// status is published for external schedulers.
 	// +optional
-	Status CLILoginStatus `json:"status,omitzero"`
+	Status AgentAccountStatus `json:"status,omitzero"`
 }
 
 // +kubebuilder:object:root=true
 
-// CLILoginList contains a list of CLILogin.
-type CLILoginList struct {
+// AgentAccountList contains a list of AgentAccount.
+type AgentAccountList struct {
 	metav1.TypeMeta `json:",inline"`
 	metav1.ListMeta `json:"metadata,omitzero"`
-	Items           []CLILogin `json:"items"`
+	Items           []AgentAccount `json:"items"`
 }
 
 func init() {
 	SchemeBuilder.Register(func(s *runtime.Scheme) error {
-		s.AddKnownTypes(SchemeGroupVersion, &CLILogin{}, &CLILoginList{})
+		s.AddKnownTypes(SchemeGroupVersion, &AgentAccount{}, &AgentAccountList{})
 		return nil
 	})
 }

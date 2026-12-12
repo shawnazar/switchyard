@@ -31,12 +31,12 @@ const (
 	CLIClaudeCode CLIName = "claude-code"
 )
 
-// CLIRunSpec describes one coding task. The spec is immutable after creation, except held.
+// AgentTaskSpec describes one coding task. The spec is immutable after creation, except held.
 //
 // +kubebuilder:validation:XValidation:rule="has(self.prompt) != has(self.promptFrom)",message="exactly one of prompt or promptFrom must be set"
 // +kubebuilder:validation:XValidation:rule="has(self.prompt) == has(oldSelf.prompt) && has(self.promptFrom) == has(oldSelf.promptFrom)",message="prompt and promptFrom are immutable"
 // +kubebuilder:validation:XValidation:rule="has(self.settings) == has(oldSelf.settings) && has(self.output) == has(oldSelf.output) && has(self.resources) == has(oldSelf.resources) && has(self.sandbox) == has(oldSelf.sandbox)",message="spec fields other than held are immutable"
-type CLIRunSpec struct {
+type AgentTaskSpec struct {
 	// cli is the CLI to run.
 	// +required
 	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="cli is immutable"
@@ -51,13 +51,13 @@ type CLIRunSpec struct {
 	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="image is immutable"
 	Image string `json:"image,omitempty"`
 
-	// loginRef names the CLILogin to use, in the operator namespace.
+	// accountRef names the AgentAccount to use, in the operator namespace.
 	// +required
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=253
-	// +kubebuilder:validation:XValidation:rule="!format.dns1123Subdomain().validate(self).hasValue()",message="loginRef must be a valid object name"
-	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="loginRef is immutable"
-	LoginRef string `json:"loginRef,omitempty"`
+	// +kubebuilder:validation:XValidation:rule="!format.dns1123Subdomain().validate(self).hasValue()",message="accountRef must be a valid object name"
+	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="accountRef is immutable"
+	AccountRef string `json:"accountRef,omitempty"`
 
 	// held keeps the run from starting. An external scheduler sets it to false to release the run.
 	// It is the only spec field that can change after creation.
@@ -284,9 +284,9 @@ const (
 	RunResultPatchTooLarge      RunResult = "PatchTooLarge"
 )
 
-// CLIRunStatus is the observed state of a CLIRun.
+// AgentTaskStatus is the observed state of an AgentTask.
 // +kubebuilder:validation:MinProperties=1
-type CLIRunStatus struct {
+type AgentTaskStatus struct {
 	// conditions are Admitted, Scheduled, Running, Succeeded and Unsandboxed.
 	// +optional
 	// +listType=map
@@ -441,13 +441,13 @@ type Usage struct {
 // +kubebuilder:object:root=true
 // +kubebuilder:subresource:status
 // +kubebuilder:printcolumn:name="CLI",type=string,JSONPath=`.spec.cli`
-// +kubebuilder:printcolumn:name="Login",type=string,JSONPath=`.spec.loginRef`
+// +kubebuilder:printcolumn:name="Login",type=string,JSONPath=`.spec.accountRef`
 // +kubebuilder:printcolumn:name="Phase",type=string,JSONPath=`.status.phase`
 // +kubebuilder:printcolumn:name="Result",type=string,JSONPath=`.status.result`
 // +kubebuilder:printcolumn:name="Age",type=date,JSONPath=`.metadata.creationTimestamp`
 
-// CLIRun is one coding task run by an official CLI as a hardened Job.
-type CLIRun struct {
+// AgentTask is one coding task run by an official CLI as a hardened Job.
+type AgentTask struct {
 	metav1.TypeMeta `json:",inline"`
 
 	// metadata is standard object metadata.
@@ -456,25 +456,25 @@ type CLIRun struct {
 
 	// spec is the desired run.
 	// +required
-	Spec CLIRunSpec `json:"spec,omitzero"`
+	Spec AgentTaskSpec `json:"spec,omitzero"`
 
 	// status is the observed state.
 	// +optional
-	Status CLIRunStatus `json:"status,omitzero"`
+	Status AgentTaskStatus `json:"status,omitzero"`
 }
 
 // +kubebuilder:object:root=true
 
-// CLIRunList contains a list of CLIRun.
-type CLIRunList struct {
+// AgentTaskList contains a list of AgentTask.
+type AgentTaskList struct {
 	metav1.TypeMeta `json:",inline"`
 	metav1.ListMeta `json:"metadata,omitzero"`
-	Items           []CLIRun `json:"items"`
+	Items           []AgentTask `json:"items"`
 }
 
 func init() {
 	SchemeBuilder.Register(func(s *runtime.Scheme) error {
-		s.AddKnownTypes(SchemeGroupVersion, &CLIRun{}, &CLIRunList{})
+		s.AddKnownTypes(SchemeGroupVersion, &AgentTask{}, &AgentTaskList{})
 		return nil
 	})
 }

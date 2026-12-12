@@ -27,16 +27,16 @@ const (
 	testImage  = "registry.example.com/cli@sha256:0000000000000000000000000000000000000000000000000000000000000000"
 )
 
-func validRun(name string) *switchyardv1alpha1.CLIRun {
+func validTask(name string) *switchyardv1alpha1.AgentTask {
 	held := true
-	return &switchyardv1alpha1.CLIRun{
+	return &switchyardv1alpha1.AgentTask{
 		ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: "default"},
-		Spec: switchyardv1alpha1.CLIRunSpec{
-			CLI:      switchyardv1alpha1.CLIClaudeCode,
-			Image:    testImage,
-			LoginRef: "alice-claude-code",
-			Held:     &held,
-			Prompt:   "Summarize open TODOs.",
+		Spec: switchyardv1alpha1.AgentTaskSpec{
+			CLI:        switchyardv1alpha1.CLIClaudeCode,
+			Image:      testImage,
+			AccountRef: "alice-claude-code",
+			Held:       &held,
+			Prompt:     "Summarize open TODOs.",
 			Workspace: switchyardv1alpha1.Workspace{
 				GitURL: "https://git.example.com/app.git",
 				Commit: testCommit,
@@ -45,10 +45,10 @@ func validRun(name string) *switchyardv1alpha1.CLIRun {
 	}
 }
 
-func validLogin(owner string) *switchyardv1alpha1.CLILogin {
-	return &switchyardv1alpha1.CLILogin{
+func validAccount(owner string) *switchyardv1alpha1.AgentAccount {
+	return &switchyardv1alpha1.AgentAccount{
 		ObjectMeta: metav1.ObjectMeta{Name: owner + "-claude-code", Namespace: "default"},
-		Spec: switchyardv1alpha1.CLILoginSpec{
+		Spec: switchyardv1alpha1.AgentAccountSpec{
 			CLI:   switchyardv1alpha1.CLIClaudeCode,
 			Owner: owner,
 			SecretRef: switchyardv1alpha1.LoginSecretRef{

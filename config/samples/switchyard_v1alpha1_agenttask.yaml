@@ -1,13 +1,13 @@
 # A pinned run, held until an external scheduler releases it.
 apiVersion: switchyard.shawnazar.me/v1alpha1
-kind: CLIRun
+kind: AgentTask
 metadata:
   name: summarize-todos
   namespace: team-a
 spec:
   cli: claude-code
   image: registry.example.com/agents/claude-code@sha256:0000000000000000000000000000000000000000000000000000000000000000
-  loginRef: alice-claude-code
+  accountRef: alice-claude-code
   held: true
   prompt: Summarize open TODOs.
   workspace:

@@ -182,18 +182,18 @@ func main() {
 		os.Exit(1)
 	}
 
-	if err := (&controller.CLIRunReconciler{
+	if err := (&controller.AgentTaskReconciler{
 		Client: mgr.GetClient(),
 		Scheme: mgr.GetScheme(),
 	}).SetupWithManager(mgr); err != nil {
-		setupLog.Error(err, "Failed to create controller", "controller", "clirun")
+		setupLog.Error(err, "Failed to create controller", "controller", "agenttask")
 		os.Exit(1)
 	}
-	if err := (&controller.CLILoginReconciler{
+	if err := (&controller.AgentAccountReconciler{
 		Client: mgr.GetClient(),
 		Scheme: mgr.GetScheme(),
 	}).SetupWithManager(mgr); err != nil {
-		setupLog.Error(err, "Failed to create controller", "controller", "clilogin")
+		setupLog.Error(err, "Failed to create controller", "controller", "agentaccount")
 		os.Exit(1)
 	}
 	// +kubebuilder:scaffold:builder

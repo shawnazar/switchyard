@@ -1,5 +1,5 @@
 ## Append samples of your project ##
 resources:
-- switchyard_v1alpha1_clirun.yaml
-- switchyard_v1alpha1_clilogin.yaml
+- switchyard_v1alpha1_agenttask.yaml
+- switchyard_v1alpha1_agentaccount.yaml
 # +kubebuilder:scaffold:manifestskustomizesamples

@@ -1,6 +1,6 @@
 # API reference (sketch)
 
-Status: draft for v1alpha1. Field names may change before the first release. The Go types in [`api/v1alpha1`](https://github.com/shawnazar/switchyard/tree/main/api/v1alpha1) are authoritative; v0.1 implements pinned runs and `CLILogin` only. See [API stability](api-stability.md) for how the API may change.
+Status: draft for v1alpha1. Field names may change before the first release. The Go types in [`api/v1alpha1`](https://github.com/shawnazar/switchyard/tree/main/api/v1alpha1) are authoritative; v0.1 implements pinned runs and `AgentAccount` only. See [API stability](api-stability.md) for how the API may change.
 
 !!! warning "Not implemented yet"
     The API group is `switchyard.shawnazar.me` ([ADR 0009](adr/0009-api-group.md)). Nothing here is implemented yet, so these manifests do not apply to a cluster.
@@ -56,7 +56,7 @@ spec:
 spec:
   cli: claude-code
   image: ghcr.io/example/claude-code@sha256:0000000000000000000000000000000000000000000000000000000000000000
-  accountRef: alice-claude-code  # a AgentAccount, named <owner>-<cli>
+  accountRef: alice-claude-code  # an AgentAccount, named <owner>-<cli>
   prompt: Summarize open TODOs.
   workspace: {gitURL: https://github.com/example/app.git, commit: 3f2a9c1e5b7d4a6f8e0c2b4d6a8f0e2c4b6d8a0f}
 ```

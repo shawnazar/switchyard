@@ -2,7 +2,7 @@
 # The Secret it names is placed in each allowed namespace by a secret manager (External Secrets,
 # the Infisical operator or Sealed Secrets). switchyard never creates or reads it.
 apiVersion: switchyard.shawnazar.me/v1alpha1
-kind: CLILogin
+kind: AgentAccount
 metadata:
   name: alice-claude-code
   namespace: switchyard-system

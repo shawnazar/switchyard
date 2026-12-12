@@ -30,50 +30,50 @@ import (
 	switchyardv1alpha1 "github.com/shawnazar/switchyard/api/v1alpha1"
 )
 
-var _ = Describe("CLIRun validation", func() {
+var _ = Describe("AgentTask validation", func() {
 	ctx := context.Background()
 
 	It("accepts a valid pinned run", func() {
-		run := validRun("valid-run")
+		run := validTask("valid-run")
 		Expect(k8sClient.Create(ctx, run)).To(Succeed())
 		Expect(k8sClient.Delete(ctx, run)).To(Succeed())
 	})
 
 	DescribeTable("rejects invalid runs on create",
-		func(mutate func(*switchyardv1alpha1.CLIRun), message string) {
-			run := validRun("invalid-run")
+		func(mutate func(*switchyardv1alpha1.AgentTask), message string) {
+			run := validTask("invalid-run")
 			mutate(run)
 			err := k8sClient.Create(ctx, run)
 			Expect(err).To(HaveOccurred())
 			Expect(err.Error()).To(ContainSubstring(message))
 		},
-		Entry("short commit", func(r *switchyardv1alpha1.CLIRun) { r.Spec.Workspace.Commit = "3f2a9c1" },
+		Entry("short commit", func(r *switchyardv1alpha1.AgentTask) { r.Spec.Workspace.Commit = "3f2a9c1" },
 			"commit"),
-		Entry("uppercase commit", func(r *switchyardv1alpha1.CLIRun) {
+		Entry("uppercase commit", func(r *switchyardv1alpha1.AgentTask) {
 			r.Spec.Workspace.Commit = "3F2A9C1E5B7D4A6F8E0C2B4D6A8F0E2C4B6D8A0F"
 		}, "40-character lowercase hex"),
-		Entry("image by tag", func(r *switchyardv1alpha1.CLIRun) { r.Spec.Image = "registry.example.com/cli:latest" },
+		Entry("image by tag", func(r *switchyardv1alpha1.AgentTask) { r.Spec.Image = "registry.example.com/cli:latest" },
 			"pinned by digest"),
-		Entry("unknown CLI", func(r *switchyardv1alpha1.CLIRun) { r.Spec.CLI = "other-cli" },
+		Entry("unknown CLI", func(r *switchyardv1alpha1.AgentTask) { r.Spec.CLI = "other-cli" },
 			"Unsupported value"),
-		Entry("no prompt", func(r *switchyardv1alpha1.CLIRun) { r.Spec.Prompt = "" },
+		Entry("no prompt", func(r *switchyardv1alpha1.AgentTask) { r.Spec.Prompt = "" },
 			"exactly one of prompt or promptFrom"),
-		Entry("prompt and promptFrom", func(r *switchyardv1alpha1.CLIRun) {
+		Entry("prompt and promptFrom", func(r *switchyardv1alpha1.AgentTask) {
 			r.Spec.PromptFrom = switchyardv1alpha1.PromptSource{
 				ConfigMapKeyRef: &corev1.ConfigMapKeySelector{
 					LocalObjectReference: corev1.LocalObjectReference{Name: "prompts"}, Key: "task",
 				},
 			}
 		}, "exactly one of prompt or promptFrom"),
-		Entry("file URL", func(r *switchyardv1alpha1.CLIRun) { r.Spec.Workspace.GitURL = "file:///etc" },
+		Entry("file URL", func(r *switchyardv1alpha1.AgentTask) { r.Spec.Workspace.GitURL = "file:///etc" },
 			"gitURL"),
-		Entry("bad budget", func(r *switchyardv1alpha1.CLIRun) {
+		Entry("bad budget", func(r *switchyardv1alpha1.AgentTask) {
 			r.Spec.Settings = &switchyardv1alpha1.RunSettings{MaxBudgetUSD: "lots"}
 		}, "maxBudgetUSD"),
 	)
 
 	It("allows releasing a held run but nothing else to change", func() {
-		run := validRun("immutable-run")
+		run := validTask("immutable-run")
 		Expect(k8sClient.Create(ctx, run)).To(Succeed())
 		DeferCleanup(func() { Expect(k8sClient.Delete(ctx, run)).To(Succeed()) })
 
@@ -90,7 +90,7 @@ var _ = Describe("CLIRun validation", func() {
 	})
 
 	It("rejects adding settings after creation", func() {
-		run := validRun("add-settings-run")
+		run := validTask("add-settings-run")
 		Expect(k8sClient.Create(ctx, run)).To(Succeed())
 		DeferCleanup(func() { Expect(k8sClient.Delete(ctx, run)).To(Succeed()) })
 
@@ -101,17 +101,17 @@ var _ = Describe("CLIRun validation", func() {
 	})
 })
 
-var _ = Describe("CLILogin validation", func() {
+var _ = Describe("AgentAccount validation", func() {
 	ctx := context.Background()
 
 	It("accepts a login named <owner>-<cli>", func() {
-		login := validLogin("alice")
+		login := validAccount("alice")
 		Expect(k8sClient.Create(ctx, login)).To(Succeed())
 		Expect(k8sClient.Delete(ctx, login)).To(Succeed())
 	})
 
 	It("rejects a login with any other name", func() {
-		login := validLogin("bob")
+		login := validAccount("bob")
 		login.Name = "bob-claude-max"
 		err := k8sClient.Create(ctx, login)
 		Expect(err).To(HaveOccurred())
@@ -119,11 +119,11 @@ var _ = Describe("CLILogin validation", func() {
 	})
 
 	It("refuses a second login for the same owner and CLI", func() {
-		first := validLogin("carol")
+		first := validAccount("carol")
 		Expect(k8sClient.Create(ctx, first)).To(Succeed())
 		DeferCleanup(func() { Expect(k8sClient.Delete(ctx, first)).To(Succeed()) })
 
-		second := validLogin("carol")
+		second := validAccount("carol")
 		second.Spec.SecretRef.Name = "another-account"
 		err := k8sClient.Create(ctx, second)
 		Expect(err).To(HaveOccurred())
@@ -131,7 +131,7 @@ var _ = Describe("CLILogin validation", func() {
 	})
 
 	It("rejects changing the owner", func() {
-		login := validLogin("dave")
+		login := validAccount("dave")
 		Expect(k8sClient.Create(ctx, login)).To(Succeed())
 		DeferCleanup(func() { Expect(k8sClient.Delete(ctx, login)).To(Succeed()) })
 
@@ -142,7 +142,7 @@ var _ = Describe("CLILogin validation", func() {
 	})
 
 	It("rejects an owner that is not a DNS label", func() {
-		login := validLogin("Frank_Smith")
+		login := validAccount("Frank_Smith")
 		err := k8sClient.Create(ctx, login)
 		Expect(err).To(HaveOccurred())
 	})
@@ -160,7 +160,7 @@ var _ = Describe("Samples", func() {
 			Expect(k8sClient.Create(ctx, obj)).To(Succeed())
 			Expect(k8sClient.Delete(ctx, obj)).To(Succeed())
 		},
-		Entry("CLILogin", "switchyard_v1alpha1_clilogin.yaml", &switchyardv1alpha1.CLILogin{}),
-		Entry("CLIRun", "switchyard_v1alpha1_clirun.yaml", &switchyardv1alpha1.CLIRun{}),
+		Entry("AgentAccount", "switchyard_v1alpha1_agentaccount.yaml", &switchyardv1alpha1.AgentAccount{}),
+		Entry("AgentTask", "switchyard_v1alpha1_agenttask.yaml", &switchyardv1alpha1.AgentTask{}),
 	)
 })

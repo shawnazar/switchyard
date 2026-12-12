@@ -7,8 +7,8 @@ rules:
 - apiGroups:
   - switchyard.shawnazar.me
   resources:
-  - clilogins
-  - cliruns
+  - agentaccounts
+  - agenttasks
   verbs:
   - get
   - list
@@ -18,15 +18,15 @@ rules:
 - apiGroups:
   - switchyard.shawnazar.me
   resources:
-  - clilogins/finalizers
-  - cliruns/finalizers
+  - agentaccounts/finalizers
+  - agenttasks/finalizers
   verbs:
   - update
 - apiGroups:
   - switchyard.shawnazar.me
   resources:
-  - clilogins/status
-  - cliruns/status
+  - agentaccounts/status
+  - agenttasks/status
   verbs:
   - get
   - patch

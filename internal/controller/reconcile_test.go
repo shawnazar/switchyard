@@ -28,22 +28,22 @@ import (
 var _ = Describe("Reconcilers", func() {
 	ctx := context.Background()
 
-	It("reconcile a CLIRun without error", func() {
-		run := validRun("reconcile-run")
+	It("reconcile an AgentTask without error", func() {
+		run := validTask("reconcile-run")
 		Expect(k8sClient.Create(ctx, run)).To(Succeed())
 		DeferCleanup(func() { Expect(k8sClient.Delete(ctx, run)).To(Succeed()) })
 
-		r := &CLIRunReconciler{Client: k8sClient, Scheme: k8sClient.Scheme()}
+		r := &AgentTaskReconciler{Client: k8sClient, Scheme: k8sClient.Scheme()}
 		_, err := r.Reconcile(ctx, reconcile.Request{NamespacedName: types.NamespacedName{Name: run.Name, Namespace: run.Namespace}})
 		Expect(err).NotTo(HaveOccurred())
 	})
 
-	It("reconcile a CLILogin without error", func() {
-		login := validLogin("grace")
+	It("reconcile an AgentAccount without error", func() {
+		login := validAccount("grace")
 		Expect(k8sClient.Create(ctx, login)).To(Succeed())
 		DeferCleanup(func() { Expect(k8sClient.Delete(ctx, login)).To(Succeed()) })
 
-		r := &CLILoginReconciler{Client: k8sClient, Scheme: k8sClient.Scheme()}
+		r := &AgentAccountReconciler{Client: k8sClient, Scheme: k8sClient.Scheme()}
 		_, err := r.Reconcile(ctx, reconcile.Request{NamespacedName: types.NamespacedName{Name: login.Name, Namespace: login.Namespace}})
 		Expect(err).NotTo(HaveOccurred())
 	})

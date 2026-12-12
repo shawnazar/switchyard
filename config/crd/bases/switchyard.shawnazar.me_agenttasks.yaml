@@ -4,21 +4,21 @@ kind: CustomResourceDefinition
 metadata:
   annotations:
     controller-gen.kubebuilder.io/version: v0.22.0
-  name: cliruns.switchyard.shawnazar.me
+  name: agenttasks.switchyard.shawnazar.me
 spec:
   group: switchyard.shawnazar.me
   names:
-    kind: CLIRun
-    listKind: CLIRunList
-    plural: cliruns
-    singular: clirun
+    kind: AgentTask
+    listKind: AgentTaskList
+    plural: agenttasks
+    singular: agenttask
   scope: Namespaced
   versions:
   - additionalPrinterColumns:
     - jsonPath: .spec.cli
       name: CLI
       type: string
-    - jsonPath: .spec.loginRef
+    - jsonPath: .spec.accountRef
       name: Login
       type: string
     - jsonPath: .status.phase
@@ -33,7 +33,7 @@ spec:
     name: v1alpha1
     schema:
       openAPIV3Schema:
-        description: CLIRun is one coding task run by an official CLI as a hardened
+        description: AgentTask is one coding task run by an official CLI as a hardened
           Job.
         properties:
           apiVersion:
@@ -56,6 +56,17 @@ spec:
           spec:
             description: spec is the desired run.
             properties:
+              accountRef:
+                description: accountRef names the AgentAccount to use, in the operator
+                  namespace.
+                maxLength: 253
+                minLength: 1
+                type: string
+                x-kubernetes-validations:
+                - message: accountRef must be a valid object name
+                  rule: '!format.dns1123Subdomain().validate(self).hasValue()'
+                - message: accountRef is immutable
+                  rule: self == oldSelf
               cli:
                 description: cli is the CLI to run.
                 enum:
@@ -80,16 +91,6 @@ spec:
                 - message: image must be pinned by digest (name@sha256:<64 hex>)
                   rule: self.matches('^[^@\\s]+@sha256:[0-9a-f]{64}$')
                 - message: image is immutable
-                  rule: self == oldSelf
-              loginRef:
-                description: loginRef names the CLILogin to use, in the operator namespace.
-                maxLength: 253
-                minLength: 1
-                type: string
-                x-kubernetes-validations:
-                - message: loginRef must be a valid object name
-                  rule: '!format.dns1123Subdomain().validate(self).hasValue()'
-                - message: loginRef is immutable
                   rule: self == oldSelf
               output:
                 description: output is where artifacts are uploaded.
@@ -461,9 +462,9 @@ spec:
                 - message: workspace is immutable
                   rule: self == oldSelf
             required:
+            - accountRef
             - cli
             - image
-            - loginRef
             - workspace
             type: object
             x-kubernetes-validations:

@@ -1,6 +1,6 @@
 # switchyard
 
-Kubernetes operator and Helm chart that runs official AI coding CLIs as hardened Jobs on the user's own logins, routes each task to a CLI with quota left, and falls back on usage limits. Pre-alpha: kubebuilder skeleton and v1alpha1 types (`CLIRun`, `CLILogin`) exist; reconcilers are empty.
+Kubernetes operator and Helm chart that runs official AI coding CLIs as hardened Jobs on the user's own logins, routes each task to a CLI with quota left, and falls back on usage limits. Pre-alpha: kubebuilder skeleton and v1alpha1 types (`AgentTask`, `AgentAccount`) exist; reconcilers are empty.
 
 ## Contract (do not break)
 

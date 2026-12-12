@@ -11,17 +11,17 @@ metadata:
   labels:
     app.kubernetes.io/name: switchyard
     app.kubernetes.io/managed-by: kustomize
-  name: clilogin-admin-role
+  name: agentaccount-admin-role
 rules:
 - apiGroups:
   - switchyard.shawnazar.me
   resources:
-  - clilogins
+  - agentaccounts
   verbs:
   - '*'
 - apiGroups:
   - switchyard.shawnazar.me
   resources:
-  - clilogins/status
+  - agentaccounts/status
   verbs:
   - get

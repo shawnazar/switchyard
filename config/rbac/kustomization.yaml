@@ -22,9 +22,9 @@ resources:
 # default, aiding admins in cluster management. Those roles are
 # not used by the switchyard itself. You can comment the following lines
 # if you do not want those helpers be installed with your Project.
-- clilogin_admin_role.yaml
-- clilogin_editor_role.yaml
-- clilogin_viewer_role.yaml
-- clirun_admin_role.yaml
-- clirun_editor_role.yaml
-- clirun_viewer_role.yaml
+- agentaccount_admin_role.yaml
+- agentaccount_editor_role.yaml
+- agentaccount_viewer_role.yaml
+- agenttask_admin_role.yaml
+- agenttask_editor_role.yaml
+- agenttask_viewer_role.yaml
