@@ -20,3 +20,21 @@ Of particular interest, given the design:
 - Ways for a tenant to create or modify CLILogins or CLIRoutes.
 
 Vulnerabilities in the AI CLIs themselves should go to their vendors.
+
+## How we handle reports
+
+- Reports go through GitHub private vulnerability reporting. The fix is developed in a private security advisory and its temporary private fork, never in a public branch.
+- Maintainers use two-factor authentication on their GitHub accounts.
+- Releases are built and signed by CI without stored signing keys (keyless signing and GitHub attestations), so there is no long-lived key to steal.
+
+## If a secret leaks
+
+Applies to any credential committed to this repository or pasted into an issue, pull request, discussion or log: a token, API key, kubeconfig, cloud key or CLI login.
+
+1. **Revoke and rotate first.** Treat the secret as compromised the moment it is public. Revoke it at its provider and issue a new one before doing anything else. Deleting a commit or comment does not un-leak it: forks, caches and clones may already hold it.
+2. **Check for misuse.** Review the provider's audit or usage logs for the exposure window.
+3. **Remove it from view.** Edit or delete the comment, or rewrite the branch if it has not merged. For merged history, contact GitHub Support to purge cached views and pull request refs.
+4. **Tell affected users.** If users or their data could be affected, publish a security advisory explaining what leaked, for how long, and what to do.
+5. **Prevent a repeat.** Add a test, a gitleaks rule or a `.gitignore` entry that would have caught it.
+
+Contributors: if you notice a secret in this repository or its issues, report it privately as above rather than in public.
