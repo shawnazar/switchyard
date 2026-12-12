@@ -1,6 +1,6 @@
 # API reference (sketch)
 
-Status: draft for v1alpha1. Field names may change before the first release. See [API stability](api-stability.md) for how the API may change.
+Status: draft for v1alpha1. Field names may change before the first release. The Go types in [`api/v1alpha1`](https://github.com/shawnazar/switchyard/tree/main/api/v1alpha1) are authoritative; v0.1 implements pinned runs and `CLILogin` only. See [API stability](api-stability.md) for how the API may change.
 
 !!! warning "Not implemented yet"
     The API group is `switchyard.shawnazar.me` ([ADR 0009](adr/0009-api-group.md)). Nothing here is implemented yet, so these manifests do not apply to a cluster.

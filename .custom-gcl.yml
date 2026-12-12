@@ -1,0 +1,12 @@
+# Builds a golangci-lint binary with module plugins; `make lint` does this automatically.
+# See https://golangci-lint.run/plugins/module-plugins/
+version: v2.16.0
+plugins:
+  # logcheck: Kubernetes structured logging conventions.
+  - module: "sigs.k8s.io/logtools"
+    import: "sigs.k8s.io/logtools/logcheck/gclplugin"
+    version: v0.11.0
+  # kube-api-linter: Kubernetes API conventions for the types in api/.
+  # No releases yet, so it is pinned to a pseudo-version.
+  - module: "sigs.k8s.io/kube-api-linter"
+    version: v0.0.0-20261030144752-d90122c89087

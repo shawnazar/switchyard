@@ -1,6 +1,6 @@
 # switchyard
 
-Kubernetes operator and Helm chart that runs official AI coding CLIs as hardened Jobs on the user's own logins, routes each task to a CLI with quota left, and falls back on usage limits. Pre-alpha: design only, no Go code yet.
+Kubernetes operator and Helm chart that runs official AI coding CLIs as hardened Jobs on the user's own logins, routes each task to a CLI with quota left, and falls back on usage limits. Pre-alpha: kubebuilder skeleton and v1alpha1 types (`CLIRun`, `CLILogin`) exist; reconcilers are empty.
 
 ## Contract (do not break)
 
@@ -25,7 +25,9 @@ Kubernetes operator and Helm chart that runs official AI coding CLIs as hardened
 ## Testing
 
 - Docs: `mkdocs build --strict` (see `.github/workflows/docs.yml` for pinned versions).
-- Once code exists: `make test` (envtest), Chainsaw e2e on kind (`make test-e2e`), kube-api-linter via `make lint`. kind has no sandbox runtime, so e2e sets `sandbox.required: false`.
+- Go: `make test` (envtest, includes CRD validation tests), `make lint` (golangci-lint with kube-api-linter and logcheck), and `make manifests generate` must leave no diff.
+- Chainsaw e2e on kind arrives with #38. kind has no sandbox runtime, so e2e sets `sandbox.required: false`.
+- API types live in `api/v1alpha1/`; they are authoritative over `docs/api.md`. Validation is CEL in kubebuilder markers, tested in `internal/controller/validation_test.go`.
 
 ## Where things live
 

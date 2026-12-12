@@ -1,0 +1,20 @@
+# One login of one person. Lives in the operator namespace. The name must be <owner>-<cli>.
+# The Secret it names is placed in each allowed namespace by a secret manager (External Secrets,
+# the Infisical operator or Sealed Secrets). switchyard never creates or reads it.
+apiVersion: switchyard.shawnazar.me/v1alpha1
+kind: CLILogin
+metadata:
+  name: alice-claude-code
+  namespace: switchyard-system
+spec:
+  cli: claude-code
+  owner: alice
+  secretRef:
+    name: alice-claude-code
+    key: token
+  allowedNamespaces:
+    matchLabels:
+      switchyard.shawnazar.me/owner: alice
+  allowedImages:
+    - registry.example.com/agents/
+  maxConcurrent: 1

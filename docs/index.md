@@ -2,8 +2,8 @@
 
 Kubernetes operator that runs official AI coding CLIs as jobs on your own subscriptions, routes each task to a CLI with quota left, and falls back when one hits its limit.
 
-!!! note "Pre-alpha, design phase"
-    There is no code yet. These pages describe the intended design. Comments are welcome in [GitHub Discussions](https://github.com/shawnazar/switchyard/discussions).
+!!! note "Pre-alpha"
+    The operator skeleton and API types exist; nothing runs jobs yet. These pages describe the intended design. Comments are welcome in [GitHub Discussions](https://github.com/shawnazar/switchyard/discussions).
 
 ## In one paragraph
 

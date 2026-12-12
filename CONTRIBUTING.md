@@ -1,6 +1,6 @@
 # Contributing to switchyard
 
-Thanks for your interest. switchyard is in the design phase, so the most useful contributions right now are comments on the [design](docs/design.md), the [API sketch](docs/api.md) and the [open questions](docs/design.md#open-questions).
+Thanks for your interest. switchyard is pre-alpha: the operator skeleton exists and v0.1 is in progress. Useful contributions right now are issues labeled `good first issue`, and comments on the [design](docs/design.md), the [API sketch](docs/api.md) and the [open questions](docs/design.md#open-questions).
 
 ## Ground rules
 
@@ -56,4 +56,12 @@ mkdocs serve        # or: mkdocs build --strict
 
 To change a docs dependency, edit `docs/requirements.in`, then regenerate the hashed lock file with Python 3.13: `cd docs && pip-compile --generate-hashes --strip-extras --allow-unsafe -o requirements.txt requirements.in`.
 
-Go development setup (kubebuilder, envtest, kind, Chainsaw) will be documented once code exists.
+Go (the version in `go.mod`, plus `make`):
+
+```sh
+make test             # unit tests and envtest, including CRD validation tests
+make lint             # golangci-lint with kube-api-linter and logcheck
+make manifests generate   # regenerate CRDs, RBAC and deepcopy; commit the result
+```
+
+`make` downloads pinned tool versions into `./bin`. Change API types in `api/v1alpha1/`, run `make manifests generate`, and add a validation test for any new rule.

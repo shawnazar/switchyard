@@ -1,0 +1,5 @@
+## Append samples of your project ##
+resources:
+- switchyard_v1alpha1_clirun.yaml
+- switchyard_v1alpha1_clilogin.yaml
+# +kubebuilder:scaffold:manifestskustomizesamples

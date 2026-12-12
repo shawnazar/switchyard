@@ -29,3 +29,14 @@ repos:
         language: pygrep
         entry: '\xe2\x80\x94'
         exclude: ^site/
+      - id: gofmt
+        name: gofmt
+        language: system
+        entry: sh -c 'out=$(gofmt -l "$@"); if [ -n "$out" ]; then echo "$out"; exit 1; fi' --
+        types: [go]
+      - id: go-vet
+        name: go vet
+        language: system
+        entry: go vet ./...
+        pass_filenames: false
+        types: [go]
