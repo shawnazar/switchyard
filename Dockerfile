@@ -1,4 +1,4 @@
-# Build the manager binary
+# Builds the manager image (default target) and the fake CLI test image (target fakecli).
 # Base images are pinned by digest; Renovate keeps them current.
 ARG BASE_IMAGE=docker.io/library/golang:1.26-bookworm@sha256:3b99e9aac875be108f84977411858dff8155b1ee26f154a4c025139f7b3353ff
 FROM ${BASE_IMAGE} AS builder
@@ -22,10 +22,18 @@ COPY . .
 # the docker BUILDPLATFORM arg will be linux/arm64 when for Apple x86 it will be linux/amd64. Therefore,
 # by leaving it empty we can ensure that the container and binary shipped on it will have the same platform.
 RUN CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH} go build -a -o manager cmd/main.go
+RUN CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH} go build -a -o fakecli ./cmd/fakecli
+
+# Fake CLI for envtest, e2e and the quickstart. It calls no provider and needs no credentials.
+FROM gcr.io/distroless/static:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5 AS fakecli
+WORKDIR /
+COPY --from=builder /workspace/fakecli .
+USER 65532:65532
+ENTRYPOINT ["/fakecli"]
 
 # Use distroless as minimal base image to package the manager binary
 # Refer to https://github.com/GoogleContainerTools/distroless for more details
-FROM gcr.io/distroless/static:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5
+FROM gcr.io/distroless/static:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5 AS manager
 WORKDIR /
 COPY --from=builder /workspace/manager .
 USER 65532:65532

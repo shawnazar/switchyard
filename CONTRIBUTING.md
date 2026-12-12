@@ -64,4 +64,6 @@ make lint             # golangci-lint with kube-api-linter and logcheck
 make manifests generate   # regenerate CRDs, RBAC and deepcopy; commit the result
 ```
 
+Tests never call a real CLI or use a real login. The fake CLI in `cmd/fakecli` stands in for one: `FAKECLI_MODE` picks `succeed`, `quota` (exit 75 with a reset time and meters), `hang` or `crash`. Build its image with `make docker-build-fakecli`. It follows the same contract as the real entrypoint, defined in `internal/runner`.
+
 `make` downloads pinned tool versions into `./bin`. Change API types in `api/v1alpha1/`, run `make manifests generate`, and add a validation test for any new rule.

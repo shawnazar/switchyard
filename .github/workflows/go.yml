@@ -38,3 +38,26 @@ jobs:
           go-version-file: go.mod
       - name: golangci-lint with kube-api-linter and logcheck
         run: make lint
+
+  images:
+    name: images
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the manager and fake CLI images
+        run: |
+          docker build -t switchyard-manager:ci .
+          docker build --target fakecli -t switchyard-fakecli:ci .
+      - name: Fake CLI follows the exit code contract
+        run: |
+          set +e
+          for mode in succeed:0 quota:75 crash:2; do
+            docker run --rm --read-only --cap-drop=ALL --security-opt no-new-privileges \
+              --tmpfs /out -e FAKECLI_MODE="${mode%%:*}" \
+              -e SWITCHYARD_OUTPUT_DIR=/out -e SWITCHYARD_TERMINATION_LOG=/out/report \
+              switchyard-fakecli:ci > /dev/null
+            code=$?
+            if [ "$code" != "${mode##*:}" ]; then echo "mode ${mode%%:*}: exit $code"; exit 1; fi
+          done
