@@ -1,6 +1,6 @@
 # ADR 0006: Jobs run in the CLIRun's namespace, next to a login Secret placed by a secret manager
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-11
 
 ## Context

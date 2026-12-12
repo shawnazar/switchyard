@@ -1,6 +1,6 @@
 # ADR 0008: Job pod shape, credential separation and run results
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-11
 
 ## Context

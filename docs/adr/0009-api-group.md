@@ -1,6 +1,6 @@
 # ADR 0009: API group switchyard.shawnazar.me
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-11
 
 ## Context

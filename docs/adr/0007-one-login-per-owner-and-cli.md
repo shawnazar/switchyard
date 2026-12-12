@@ -1,6 +1,6 @@
 # ADR 0007: At most one login per owner and CLI, enforced at admission
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-11
 
 ## Context
