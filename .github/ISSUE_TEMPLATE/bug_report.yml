@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         Security problems: do not file here. Use [private reporting](https://github.com/shawnazar/switchyard/security/advisories/new).
-        Never paste tokens, auth files or Secret contents.
+        Never paste tokens, API keys, auth files, kubeconfigs or Secret contents. Redact logs before pasting: CLI output can contain tokens, email addresses, account IDs and home paths. See [CONTRIBUTING](https://github.com/shawnazar/switchyard/blob/main/CONTRIBUTING.md#ground-rules).
   - type: textarea
     id: what
     attributes:
@@ -27,6 +27,12 @@ body:
       label: CLIRun status and events
       description: Output of `kubectl get clirun <name> -o yaml` (status section) and `kubectl describe clirun <name>`.
       render: yaml
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs (redacted)
+      description: Relevant controller or job logs. Replace tokens, emails, account IDs and home paths with REDACTED before pasting.
+      render: text
   - type: input
     id: version
     attributes:
@@ -38,3 +44,10 @@ body:
     attributes:
       label: Kubernetes version, distribution and sandbox runtime
       placeholder: e.g. k3s v1.34, gVisor
+  - type: checkboxes
+    id: redacted
+    attributes:
+      label: Redaction
+      options:
+        - label: I removed tokens, keys, emails, account IDs and other personal data from everything above.
+          required: true

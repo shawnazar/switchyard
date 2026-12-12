@@ -6,6 +6,7 @@ Thanks for your interest. switchyard is in the design phase, so the most useful 
 
 - Follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 - Report security problems privately, see [SECURITY.md](SECURITY.md).
+- Never paste credentials or raw CLI output into issues, pull requests or Discussions: no tokens, API keys, `auth.json` or other login files, kubeconfigs, Secret contents, or unredacted logs and CLI streams. CLI output can contain tokens, email addresses, account IDs and home directory paths. Redact them first (for example `REDACTED`). If you pasted something by mistake, delete it and rotate the credential, see [SECURITY.md](SECURITY.md#if-a-secret-leaks).
 - Read [docs/terms.md](docs/terms.md). Contributions that help share or pool accounts across people, or that turn switchyard into a model proxy, will not be accepted.
 
 ## Workflow
