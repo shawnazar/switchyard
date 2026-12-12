@@ -17,7 +17,7 @@ Of particular interest, given the design:
 - Any path by which the controller can read Secret data.
 - Escapes from job pod hardening (Pod Security, sandbox runtime, NetworkPolicy).
 - Ways to make a run fall back onto a login owned by a different person.
-- Ways for a tenant to create or modify CLILogins or CLIRoutes.
+- Ways for a tenant to create or modify AgentAccounts or AgentRoutes.
 
 Vulnerabilities in the AI CLIs themselves should go to their vendors.
 

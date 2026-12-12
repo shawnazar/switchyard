@@ -6,7 +6,7 @@ Kubernetes operator and Helm chart that runs official AI coding CLIs as hardened
 
 - **Job runner, not a proxy.** No endpoint answers prompts, no base-URL interception, CLIs run unmodified. ADR 0001.
 - **Controller never reads Secrets.** No get/list/watch on Secrets in RBAC; job pods get logins only via env `secretKeyRef`; no Secret volumes; never copy Secrets. ADR 0003.
-- **Logins are personal.** One owner per CLILogin; a route never mixes owners; never fall back onto another person's login.
+- **Logins are personal.** One owner per AgentAccount; a route never mixes owners; never fall back onto another person's login.
 - **Sandbox by default.** `sandbox.required: true`; opting out is explicit and flagged `Unsandboxed`. ADR 0005.
 - **No vendor trademarks in names** of resources, images, charts or binaries. Product names appear only to describe compatibility.
 - **Terms:** users follow each provider's terms. Links in `docs/terms.md`; keep them current.

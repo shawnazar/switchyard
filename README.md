@@ -11,7 +11,7 @@ Documentation: <https://shawnazar.github.io/switchyard>
 
 ## What it does
 
-switchyard is an operator and Helm chart. You describe a coding task as a `CLIRun` resource: a prompt, a Git commit to work on, and either a route or an explicit CLI. switchyard then:
+switchyard is an operator and Helm chart. You describe a coding task as a `AgentTask` resource: a prompt, a Git commit to work on, and either a route or an explicit CLI. switchyard then:
 
 1. Picks a CLI and a login that has quota left (Claude Code, OpenAI Codex CLI, GitHub Copilot CLI; Gemini CLI pending terms review).
 2. Runs that CLI, unmodified, as a hardened Kubernetes Job under a sandboxed runtime (gVisor by default, Kata or another RuntimeClass also works) with your login injected as an environment variable. Running without a sandbox takes an explicit opt-out.
@@ -35,9 +35,9 @@ Non-goals:
 
 ```mermaid
 flowchart LR
-  user[CLIRun] --> ctrl[switchyard controller]
-  route[CLIRoute] --> ctrl
-  login[CLILogin status: cooldown, active runs] --> ctrl
+  user[AgentTask] --> ctrl[switchyard controller]
+  route[AgentRoute] --> ctrl
+  login[AgentAccount status: cooldown, active runs] --> ctrl
   ctrl -->|Lease per login slot| lease[(Leases)]
   ctrl -->|creates| job[Job: official CLI]
   secret[(Secret)] -. env secretKeyRef .-> job
@@ -49,7 +49,7 @@ flowchart LR
 
 The controller never reads Secrets. Only the job pod receives a login, through an environment variable that references the Secret. See [ADR 0003](docs/adr/0003-controller-never-reads-secrets.md). The [threat model](docs/threat-model.md) covers what a malicious repository, a stolen login or a compromised controller can reach.
 
-If you already run your own queue, set `held: true` on a run and switchyard waits until your scheduler releases it. `CLILogin` status exposes cooldowns and active runs so the scheduler can decide. See [ADR 0004](docs/adr/0004-held-runs-external-scheduler.md).
+If you already run your own queue, set `held: true` on a run and switchyard waits until your scheduler releases it. `AgentAccount` status exposes cooldowns and active runs so the scheduler can decide. See [ADR 0004](docs/adr/0004-held-runs-external-scheduler.md).
 
 ## Responsible use
 

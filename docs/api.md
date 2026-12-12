@@ -5,7 +5,7 @@ Status: draft for v1alpha1. Field names may change before the first release. See
 !!! warning "Not implemented yet"
     The API group is `switchyard.shawnazar.me` ([ADR 0009](adr/0009-api-group.md)). Nothing here is implemented yet, so these manifests do not apply to a cluster.
 
-## CLIRun
+## AgentTask
 
 Namespaced. One coding task. The spec is immutable after creation except `held`, enforced by CEL.
 
@@ -13,12 +13,12 @@ Namespaced. One coding task. The spec is immutable after creation except `held`,
 
 ```yaml
 apiVersion: switchyard.shawnazar.me/v1alpha1
-kind: CLIRun
+kind: AgentTask
 metadata:
   name: fix-flaky-test
   namespace: team-a
 spec:
-  route: default-coding        # a CLIRoute
+  route: default-coding        # a AgentRoute
   prompt: |
     Fix the flaky test in pkg/cache and explain the cause.
   # or: promptFrom: {configMapKeyRef: {name: prompts, key: fix-flaky}}
@@ -56,12 +56,12 @@ spec:
 spec:
   cli: claude-code
   image: ghcr.io/example/claude-code@sha256:0000000000000000000000000000000000000000000000000000000000000000
-  loginRef: alice-claude-code  # a CLILogin, named <owner>-<cli>
+  accountRef: alice-claude-code  # a AgentAccount, named <owner>-<cli>
   prompt: Summarize open TODOs.
   workspace: {gitURL: https://github.com/example/app.git, commit: 3f2a9c1e5b7d4a6f8e0c2b4d6a8f0e2c4b6d8a0f}
 ```
 
-`route` and `{cli, image, loginRef}` are mutually exclusive.
+`route` and `{cli, image, accountRef}` are mutually exclusive.
 
 ### Status
 
@@ -101,15 +101,15 @@ status:
     - {type: Succeeded, status: Unknown, reason: InProgress}
 ```
 
-`Admitted=False` reasons: `RouteNotFound`, `RouteNotAllowed`, `LoginNotAllowed`, `SandboxRequired`. `Scheduled=False` reasons: `Held`, `NoLoginAvailable`, `CoolingDown`. A run started without a sandbox (chart opt-out `sandbox.required: false`) also carries a warning condition `Unsandboxed`.
+`Admitted=False` reasons: `RouteNotFound`, `RouteNotAllowed`, `AccountNotAllowed`, `SandboxRequired`. `Scheduled=False` reasons: `Held`, `NoLoginAvailable`, `CoolingDown`. A run started without a sandbox (chart opt-out `sandbox.required: false`) also carries a warning condition `Unsandboxed`.
 
-## CLIRoute
+## AgentRoute
 
 Cluster-scoped. Ordered candidates. All logins matched by a route must have the same `owner`.
 
 ```yaml
 apiVersion: switchyard.shawnazar.me/v1alpha1
-kind: CLIRoute
+kind: AgentRoute
 metadata:
   name: default-coding
 spec:
@@ -128,13 +128,13 @@ spec:
       loginSelector: {matchLabels: {switchyard.shawnazar.me/owner: alice, switchyard.shawnazar.me/cli: copilot}}
 ```
 
-## CLILogin
+## AgentAccount
 
 Lives in the operator namespace. Tenants cannot create or edit it. One login belongs to one person, and a person has at most one login per CLI: the name must be `<owner>-<cli>`, `owner` and `cli` cannot change, and the owner and CLI labels must match the spec ([ADR 0007](adr/0007-one-login-per-owner-and-cli.md)).
 
 ```yaml
 apiVersion: switchyard.shawnazar.me/v1alpha1
-kind: CLILogin
+kind: AgentAccount
 metadata:
   name: alice-claude-code     # must be <owner>-<cli>
   namespace: switchyard-system

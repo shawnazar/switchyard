@@ -13,18 +13,18 @@ Status: design. It describes the intended design in the [ADRs](adr/0001-job-runn
 
 | Actor | Trusted for |
 |---|---|
-| Cluster admin | Installs the operator, creates `CLILogin`s, labels tenant namespaces, configures the secret manager. Fully trusted. |
-| Login owner | The person a `CLILogin` belongs to. Trusted with their own logins only. |
-| Tenant | Anyone who can create `CLIRun`s in a namespace. Trusted to run work against logins allowed in that namespace, nothing else. |
-| External scheduler | A service account that may patch `held` on `CLIRun`s. Trusted only to decide when a run starts. |
+| Cluster admin | Installs the operator, creates `AgentAccount`s, labels tenant namespaces, configures the secret manager. Fully trusted. |
+| Login owner | The person a `AgentAccount` belongs to. Trusted with their own logins only. |
+| Tenant | Anyone who can create `AgentTask`s in a namespace. Trusted to run work against logins allowed in that namespace, nothing else. |
+| External scheduler | A service account that may patch `held` on `AgentTask`s. Trusted only to decide when a run starts. |
 | Repository content and prompts | **Untrusted.** A README, issue text, code comment or prompt can contain a prompt injection. |
 | The AI CLI | Trusted to be the vendor's official, unmodified binary in a digest-pinned image. Its behavior under prompt injection is not trusted. |
 
 ## Who can create runs, and with which logins
 
-- Creating a `CLIRun` needs RBAC in its namespace. switchyard adds nothing on top of Kubernetes RBAC for this.
-- A run may use a login only if its namespace matches the login's `allowedNamespaces` and its image matches `allowedImages` ([ADR 0006](adr/0006-jobs-run-in-the-run-namespace.md)). This applies to pinned runs too, so naming someone else's `CLILogin` fails with `LoginNotAllowed`.
-- Tenants cannot create or change `CLILogin`s: they live in the operator namespace. A person has at most one login per CLI ([ADR 0007](adr/0007-one-login-per-owner-and-cli.md)).
+- Creating a `AgentTask` needs RBAC in its namespace. switchyard adds nothing on top of Kubernetes RBAC for this.
+- A run may use a login only if its namespace matches the login's `allowedNamespaces` and its image matches `allowedImages` ([ADR 0006](adr/0006-jobs-run-in-the-run-namespace.md)). This applies to pinned runs too, so naming someone else's `AgentAccount` fails with `AccountNotAllowed`.
+- Tenants cannot create or change `AgentAccount`s: they live in the operator namespace. A person has at most one login per CLI ([ADR 0007](adr/0007-one-login-per-owner-and-cli.md)).
 - **Residual risk:** anyone who can create pods or read Secrets in a namespace that holds a login can reach that login without switchyard. Keep a person's logins only in namespaces that person controls, and grant nobody `get` on Secrets there.
 
 ## What a malicious repository or prompt can reach

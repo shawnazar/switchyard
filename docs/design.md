@@ -23,16 +23,16 @@ Status: draft. Nothing here is implemented yet. Decisions with lasting impact ar
 ```mermaid
 flowchart TB
   subgraph tenant[Tenant namespace]
-    run[CLIRun]
+    run[AgentTask]
     job["Job: run-attempt"]
     sec[(Login Secret, placed by a secret manager)]
   end
   subgraph op[Operator namespace]
     ctrl[Controller]
-    login[CLILogin]
+    login[AgentAccount]
     lease[("Lease per login slot")]
   end
-  route[CLIRoute, cluster-scoped]
+  route[AgentRoute, cluster-scoped]
   run --> ctrl
   route --> ctrl
   login --> ctrl
@@ -42,21 +42,21 @@ flowchart TB
   job --> s3[(S3 sink)]
 ```
 
-Jobs run in the CLIRun's namespace, and the login Secret is placed in that namespace by a secret manager operator. `secretKeyRef` is namespace-local, so this keeps every reference in the run resolvable and lets per-namespace policy govern the pods. See [ADR 0006](adr/0006-jobs-run-in-the-run-namespace.md).
+Jobs run in the AgentTask's namespace, and the login Secret is placed in that namespace by a secret manager operator. `secretKeyRef` is namespace-local, so this keeps every reference in the run resolvable and lets per-namespace policy govern the pods. See [ADR 0006](adr/0006-jobs-run-in-the-run-namespace.md).
 
 ## Resources (v1alpha1)
 
 Full field sketch with YAML in the [API reference](api.md). Summary:
 
-- **CLIRun** (namespaced). One task. Either a `route` or an explicit `{cli, image, loginRef}` (pinned mode, no routing). Prompt inline or from a ConfigMap or Secret key. Workspace is a Git URL plus a full commit SHA. Settings: model, effort, maxTurns, timeoutSeconds, usageCap, allowedTools. Output to an S3 sink. `held` flag. Retry and fallback policy. The spec is immutable through CEL except `held`.
-- **CLIRoute** (cluster-scoped). Ordered candidates, each `{cli, image, loginSelector}`, plus an `allowedNamespaces` selector.
-- **CLILogin** (operator namespace; tenants cannot write it). One login of one person, named `<owner>-<cli>` so a person has at most one login per CLI ([ADR 0007](adr/0007-one-login-per-owner-and-cli.md)): `cli`, `owner`, `secretRef` (resolved in the run's namespace), `allowedNamespaces`, optional `allowedImages`, `maxConcurrent` (default 1). Status shows `cooldownUntil`, `activeRuns`, `lastQuotaEvent` and Ready / CoolingDown conditions.
+- **AgentTask** (namespaced). One task. Either a `route` or an explicit `{cli, image, accountRef}` (pinned mode, no routing). Prompt inline or from a ConfigMap or Secret key. Workspace is a Git URL plus a full commit SHA. Settings: model, effort, maxTurns, timeoutSeconds, usageCap, allowedTools. Output to an S3 sink. `held` flag. Retry and fallback policy. The spec is immutable through CEL except `held`.
+- **AgentRoute** (cluster-scoped). Ordered candidates, each `{cli, image, loginSelector}`, plus an `allowedNamespaces` selector.
+- **AgentAccount** (operator namespace; tenants cannot write it). One login of one person, named `<owner>-<cli>` so a person has at most one login per CLI ([ADR 0007](adr/0007-one-login-per-owner-and-cli.md)): `cli`, `owner`, `secretRef` (resolved in the run's namespace), `allowedNamespaces`, optional `allowedImages`, `maxConcurrent` (default 1). Status shows `cooldownUntil`, `activeRuns`, `lastQuotaEvent` and Ready / CoolingDown conditions.
 
-### CLIRun lifecycle
+### AgentTask lifecycle
 
 | Condition | Meaning | Reasons when false |
 |---|---|---|
-| Admitted | Spec passed validation, the namespace may use the route and the login, and a sandbox runtime is set (unless opted out) | `RouteNotAllowed`, `RouteNotFound`, `LoginNotAllowed`, `SandboxRequired` |
+| Admitted | Spec passed validation, the namespace may use the route and the login, and a sandbox runtime is set (unless opted out) | `RouteNotAllowed`, `RouteNotFound`, `AccountNotAllowed`, `SandboxRequired` |
 | Scheduled | A login slot is held and the Job exists | `Held`, `NoLoginAvailable`, `CoolingDown` |
 | Running | The Job's pod is running | |
 | Succeeded | The CLI exited 0 and artifacts were uploaded | `QuotaExhausted`, `Failed`, `Timeout`, `AttemptsExhausted` |
@@ -66,7 +66,7 @@ Full field sketch with YAML in the [API reference](api.md). Summary:
 ## Routing and fallback
 
 1. Resolve candidates: the route's list in order, or the single pinned candidate.
-2. For each candidate, list matching CLILogins and skip any with `cooldownUntil` in the future or no free slot.
+2. For each candidate, list matching AgentAccounts and skip any with `cooldownUntil` in the future or no free slot.
 3. Acquire a slot (below), write `status.leaseName`, then create the Job.
 4. On exit code 75 the entrypoint has written the reset time. The controller sets the login's `cooldownUntil`, records the attempt, frees the slot and moves to the next candidate.
 5. Any other failure follows the run's retry policy and does not trigger a cooldown.
@@ -79,7 +79,7 @@ Fallback never crosses owners: all logins in a route's candidates must have the 
 Each login has `maxConcurrent` slots, each backed by a `coordination.k8s.io/v1` Lease named `<login>-<i>` in the operator namespace.
 
 - **Acquire** by `Create`. `AlreadyExists` means the slot is busy; try the next index.
-- **holderIdentity** is the CLIRun UID.
+- **holderIdentity** is the AgentTask UID.
 - **Stale takeover**: if the holder run no longer exists or the lease has expired, `Update` with a `resourceVersion` precondition. A conflict means another reconcile won; move on.
 - **Ordering**: write `status.leaseName` before creating the Job, so a crash between the two leaves a record the next reconcile can resume or release.
 - **Release**: delete the Lease when the attempt ends.
@@ -92,7 +92,7 @@ Each login has `maxConcurrent` slots, each backed by a `coordination.k8s.io/v1` 
 - `podFailurePolicy` with `FailJob` on exit code 75, so a quota hit fails fast and is distinguishable from other failures.
 - `ttlSecondsAfterFinished` so finished Jobs do not pile up.
 - `settings.retries` defaults to 0 and covers ordinary failures only. `QuotaExhausted`, `LoginSecretMissing`, `CommitMismatch` and `PatchTooLarge` never retry inside switchyard ([ADR 0008](adr/0008-job-pod-shape-and-credential-separation.md)).
-- A **finalizer** on CLIRun deletes its Job and frees its Lease. Owner references cannot cross namespaces, so the Lease in the operator namespace needs explicit cleanup.
+- A **finalizer** on AgentTask deletes its Job and frees its Lease. Owner references cannot cross namespaces, so the Lease in the operator namespace needs explicit cleanup.
 
 ### Containers
 
@@ -132,14 +132,14 @@ See the [threat model](threat-model.md) for who is trusted with what and what an
 
 ### Admission
 
-ValidatingAdmissionPolicy (CEL), no webhooks: spec immutability except `held`, full 40-character commit SHAs, digest-pinned images, single owner per route, tenants cannot create CLILogins.
+ValidatingAdmissionPolicy (CEL), no webhooks: spec immutability except `held`, full 40-character commit SHAs, digest-pinned images, single owner per route, tenants cannot create AgentAccounts.
 
 ## External schedulers
 
 A caller that already has a queue (for example a token-aware governor) can keep control:
 
 - Create runs with `held: true`. switchyard never starts a held run. The scheduler flips `held` to false when it decides.
-- Read `CLILogin` status (`cooldownUntil`, `activeRuns`, `lastQuotaEvent`) to decide.
+- Read `AgentAccount` status (`cooldownUntil`, `activeRuns`, `lastQuotaEvent`) to decide.
 - Use pinned mode to choose the exact CLI, image and login.
 
 See [ADR 0004](adr/0004-held-runs-external-scheduler.md).
@@ -148,10 +148,10 @@ See [ADR 0004](adr/0004-held-runs-external-scheduler.md).
 
 Details in [Integrations](integrations.md). In short:
 
-- OpenTelemetry: a span per CLIRun with child spans per attempt, W3C `traceparent` from a CLIRun annotation passed to the job as `TRACEPARENT`, metrics for runs, quota events, cooldowns, lease wait and duration, configurable OTLP endpoint. Claude Code's own OTel variables pass through when configured.
+- OpenTelemetry: a span per AgentTask with child spans per attempt, W3C `traceparent` from a AgentTask annotation passed to the job as `TRACEPARENT`, metrics for runs, quota events, cooldowns, lease wait and duration, configurable OTLP endpoint. Claude Code's own OTel variables pass through when configured.
 - Prometheus: metrics on `:8443`, optional ServiceMonitor.
 - MLflow: optional exporter logging each run with params, metrics and artifacts.
-- Kubernetes Events on CLIRun for each attempt and fallback.
+- Kubernetes Events on AgentTask for each attempt and fallback.
 - Works with Argo Workflows (wait on `Succeeded`), Kyverno or Gatekeeper, and External Secrets, Infisical or Sealed Secrets as the source of login Secrets.
 
 ## Stack

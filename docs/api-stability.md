@@ -17,7 +17,7 @@ switchyard's API is `switchyard.shawnazar.me/v1alpha1` ([ADR 0009](adr/0009-api-
 `v1beta1` is cut when all of these hold:
 
 1. The API has run in production on at least one real cluster with a sandbox runtime for at least two minor releases without a breaking change.
-2. Routing and fallback (v0.2) have shipped, so the shape of `CLIRoute` and of attempts in status is proven.
+2. Routing and fallback (v0.2) have shipped, so the shape of `AgentRoute` and of attempts in status is proven.
 3. No open issues propose changing the shape of a `v1alpha1` field.
 4. Upgrading from the last `v1alpha1` release is tested end to end in CI, including conversion if the shape changed.
 5. kube-api-linter passes with no exceptions, and every field has a description and validation.

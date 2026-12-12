@@ -17,7 +17,7 @@ Terms change. The links above are where to check; this page is not legal advice 
 
 ## Logins are personal
 
-- Each `CLILogin` has exactly one `owner`, a single person.
+- Each `AgentAccount` has exactly one `owner`, a single person.
 - A person has at most one login per CLI. Rotating through several accounts of the same provider to get around its limits is refused at admission.
 - Every login a run can fall back to must belong to the same person. Admission rejects routes whose candidates match logins with different owners.
 - Never share an account between people, pool accounts across people, or fall back onto someone else's login.
@@ -25,7 +25,7 @@ Terms change. The links above are where to check; this page is not legal advice 
 
 ## API keys
 
-API keys are a supported alternative to subscription logins and are often the better fit for automated or team use. A `CLILogin` can reference a Secret holding an API key in the same way as a subscription token.
+API keys are a supported alternative to subscription logins and are often the better fit for automated or team use. A `AgentAccount` can reference a Secret holding an API key in the same way as a subscription token.
 
 ## Gemini CLI
 

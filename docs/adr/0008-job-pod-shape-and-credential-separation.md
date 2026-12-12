@@ -1,5 +1,7 @@
 # ADR 0008: Job pod shape, credential separation and run results
 
+> Kind names in this record predate [ADR 0010](0010-kind-names.md): CLIRun is now AgentTask, CLILogin is AgentAccount, CLIRoute is AgentRoute.
+
 - Status: Accepted
 - Date: 2026-12-11
 

@@ -27,7 +27,7 @@ A sandboxed runtime is required by default ([ADR 0005](adr/0005-sandbox-required
 
 The OTLP endpoint is configurable (`otel.endpoint`, standard `OTEL_*` variables honored). Nothing is exported unless configured.
 
-**Traces.** One span per CLIRun, with a child span per attempt. If the CLIRun has a W3C `traceparent` annotation, the run span joins that trace and the job pod gets `TRACEPARENT` in its environment, so a caller's trace covers the whole run. Reconciles get their own spans; outbound HTTP uses `otelhttp`.
+**Traces.** One span per AgentTask, with a child span per attempt. If the AgentTask has a W3C `traceparent` annotation, the run span joins that trace and the job pod gets `TRACEPARENT` in its environment, so a caller's trace covers the whole run. Reconciles get their own spans; outbound HTTP uses `otelhttp`.
 
 **Metrics.**
 
@@ -40,7 +40,7 @@ The OTLP endpoint is configurable (`otel.endpoint`, standard `OTEL_*` variables 
 | Run duration | cli, route, outcome |
 | Tokens and cost, when the CLI reports them | cli, model |
 
-Login labels use the CLILogin name, never Secret data.
+Login labels use the AgentAccount name, never Secret data.
 
 **Logs.** Structured JSON from the controller, with trace and run identifiers.
 
@@ -48,9 +48,9 @@ Login labels use the CLILogin name, never Secret data.
 
 ## MLflow (optional exporter)
 
-When `mlflow.trackingURI` is set, each CLIRun is logged to MLflow as a run:
+When `mlflow.trackingURI` is set, each AgentTask is logged to MLflow as a run:
 
-- Params: cli, model, route, login alias (the CLILogin name). Never secrets, prompts only if `mlflow.logPrompt` is enabled.
+- Params: cli, model, route, login alias (the AgentAccount name). Never secrets, prompts only if `mlflow.logPrompt` is enabled.
 - Metrics: duration, attempts, tokens when reported.
 - Artifacts: the result file and the raw stream (for example `stream-json`).
 
@@ -62,7 +62,7 @@ The chart can create a `ServiceMonitor` (`metrics.serviceMonitor.enabled`, off b
 
 ## Argo Workflows
 
-A step that creates a CLIRun and waits for it:
+A step that creates a AgentTask and waits for it:
 
 ```yaml
 - name: run-agent
@@ -73,7 +73,7 @@ A step that creates a CLIRun and waits for it:
     failureCondition: status.phase == Failed
     manifest: |
       apiVersion: switchyard.shawnazar.me/v1alpha1
-      kind: CLIRun
+      kind: AgentTask
       metadata:
         generateName: wf-agent-
       spec:
@@ -84,7 +84,7 @@ A step that creates a CLIRun and waits for it:
           commit: "{{inputs.parameters.sha}}"
 ```
 
-`status.phase` mirrors the `Succeeded` condition. Outside Argo, `kubectl wait --for=condition=Succeeded clirun/<name>` does the same.
+`status.phase` mirrors the `Succeeded` condition. Outside Argo, `kubectl wait --for=condition=Succeeded agenttask/<name>` does the same.
 
 ## Policy engines (Kyverno, Gatekeeper)
 
@@ -121,7 +121,7 @@ switchyard never creates or reads login Secrets ([ADR 0003](adr/0003-controller-
 - **Infisical operator**: an `InfisicalSecret` per login.
 - **Sealed Secrets**: commit the sealed form to Git.
 
-Use one of these rather than hand-made Secrets; hand-made Secrets are a development shortcut. Each produces a plain Secret in every namespace whose runs use the login ([ADR 0006](adr/0006-jobs-run-in-the-run-namespace.md)). The `CLILogin` in the operator namespace names it through `secretRef`. Grant nobody `get` on Secrets in those namespaces.
+Use one of these rather than hand-made Secrets; hand-made Secrets are a development shortcut. Each produces a plain Secret in every namespace whose runs use the login ([ADR 0006](adr/0006-jobs-run-in-the-run-namespace.md)). The `AgentAccount` in the operator namespace names it through `secretRef`. Grant nobody `get` on Secrets in those namespaces.
 
 ## S3-compatible output
 

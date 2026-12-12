@@ -1,5 +1,7 @@
 # ADR 0003: The controller never reads Secrets
 
+> Kind names in this record predate [ADR 0010](0010-kind-names.md): CLIRun is now AgentTask, CLILogin is AgentAccount, CLIRoute is AgentRoute.
+
 - Status: Accepted
 - Date: 2026-12-11
 

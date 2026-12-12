@@ -59,3 +59,4 @@ nav:
       - "0007 One login per owner and CLI": adr/0007-one-login-per-owner-and-cli.md
       - "0008 Job pod shape and credential separation": adr/0008-job-pod-shape-and-credential-separation.md
       - "0009 API group": adr/0009-api-group.md
+      - "0010 Kind names": adr/0010-kind-names.md

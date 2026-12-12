@@ -41,8 +41,8 @@ body:
   - type: textarea
     id: status
     attributes:
-      label: CLIRun status and events
-      description: Output of `kubectl get clirun <name> -o yaml` (status section) and `kubectl describe clirun <name>`.
+      label: AgentTask status and events
+      description: Output of `kubectl get agenttask <name> -o yaml` (status section) and `kubectl describe agenttask <name>`.
       render: yaml
   - type: textarea
     id: logs

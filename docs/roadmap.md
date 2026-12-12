@@ -12,21 +12,21 @@ No dates. Each milestone ends with a tagged release and updated docs. v0.1 is de
 
 - kubebuilder scaffold, CI (lint, unit, envtest), SHA-pinned actions.
 - **Claude Code only.**
-- `CLIRun` in pinned mode: explicit CLI, image (by digest) and login. One attempt. No routing, no fallback.
-- `held` runs released by an external scheduler; `CLILogin` status (`activeRuns`, `cooldownUntil`, `lastQuotaEvent`) published for it.
-- `CLILogin` with Lease slots and `maxConcurrent`, `allowedNamespaces`, `allowedImages`, one login per owner and CLI ([ADR 0007](adr/0007-one-login-per-owner-and-cli.md)).
+- `AgentTask` in pinned mode: explicit CLI, image (by digest) and login. One attempt. No routing, no fallback.
+- `held` runs released by an external scheduler; `AgentAccount` status (`activeRuns`, `cooldownUntil`, `lastQuotaEvent`) published for it.
+- `AgentAccount` with Lease slots and `maxConcurrent`, `allowedNamespaces`, `allowedImages`, one login per owner and CLI ([ADR 0007](adr/0007-one-login-per-owner-and-cli.md)).
 - Job in the run's namespace ([ADR 0006](adr/0006-jobs-run-in-the-run-namespace.md)), login from a Secret placed by a secret manager, env `secretKeyRef` only.
 - Job hardening: restricted PSS, sandbox runtime required by default with explicit opt-out, read-only root, no ServiceAccount token, no Secret volumes, digest-pinned images.
 - Workspace from a Git URL at a full commit SHA.
 - Per-run settings: model, effort, max turns, timeout, usage cap, allowed tools.
 - Entrypoint for Claude Code: result file and raw `stream-json` to S3-compatible storage, usage in status.
-- Quota detection: exit code 75 with the reset time, reported in status and on the `CLILogin`. Detection only.
+- Quota detection: exit code 75 with the reset time, reported in status and on the `AgentAccount`. Detection only.
 - Minimal release pipeline: signed multi-arch image, SBOM, Helm chart as a signed OCI artifact.
 - Fake CLI image and Chainsaw e2e on kind.
 
 ## 2. v0.2.0: routing and fallback
 
-- `CLIRoute` with ordered candidates and `allowedNamespaces`.
+- `AgentRoute` with ordered candidates and `allowedNamespaces`.
 - Fallback across CLIs on quota exhaustion; cooldowns from reset times; requeue at earliest reset.
 - Entrypoints for Codex CLI (with `auth.json` refresh CronJob) and Copilot CLI, each after its terms review.
 - ValidatingAdmissionPolicies beyond CRD validation: single owner per route.
