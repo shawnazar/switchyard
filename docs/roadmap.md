@@ -1,35 +1,42 @@
 # Roadmap
 
-No dates. Each milestone ends with a tagged release and updated docs.
+No dates. Each milestone ends with a tagged release and updated docs. v0.1 is deliberately narrow: one CLI, pinned runs, no routing. Later milestones add what real users need, and the code stays generic throughout.
 
 ## 0. Design (now)
 
 - Design, API sketch, ADRs, governance. This site.
-- Settle the [open questions](design.md#open-questions): API group, Secret placement, usage shape.
+- Settle the [open questions](design.md#open-questions): API group, usage shape.
+- Repository hardening before any code: GitHub-hosted runners only, secret scanning with push protection, gitleaks, read-only workflow permissions, rulesets, CODEOWNERS on sensitive paths.
 
-## 1. v0.1.0: pinned runs
+## 1. v0.1.0: pinned Claude Code runs
 
-- kubebuilder scaffold, CI (lint, unit, envtest), SHA-pinned actions, signed images.
-- `CLIRun` in pinned mode (explicit CLI, image, login). One attempt, no fallback.
-- `CLILogin` with Lease slots and `maxConcurrent`.
-- Job hardening: restricted PSS, sandbox runtime required by default with explicit opt-out, digest-pinned images, env `secretKeyRef` only.
-- Entrypoint for Claude Code: stream capture, result file, exit 75 on usage limit.
-- S3 output sink.
-- Helm chart, Chainsaw e2e on kind.
+- kubebuilder scaffold, CI (lint, unit, envtest), SHA-pinned actions.
+- **Claude Code only.**
+- `CLIRun` in pinned mode: explicit CLI, image (by digest) and login. One attempt. No routing, no fallback.
+- `held` runs released by an external scheduler; `CLILogin` status (`activeRuns`, `cooldownUntil`, `lastQuotaEvent`) published for it.
+- `CLILogin` with Lease slots and `maxConcurrent`, `allowedNamespaces`, `allowedImages`, one login per owner and CLI (ADR 0007).
+- Job in the run's namespace (ADR 0006), login from a Secret placed by a secret manager, env `secretKeyRef` only.
+- Job hardening: restricted PSS, sandbox runtime required by default with explicit opt-out, read-only root, no ServiceAccount token, no Secret volumes, digest-pinned images.
+- Workspace from a Git URL at a full commit SHA.
+- Per-run settings: model, effort, max turns, timeout, usage cap, allowed tools.
+- Entrypoint for Claude Code: result file and raw `stream-json` to S3-compatible storage, usage in status.
+- Quota detection: exit code 75 with the reset time, reported in status and on the `CLILogin`. Detection only.
+- Minimal release pipeline: signed multi-arch image, SBOM, Helm chart as a signed OCI artifact.
+- Fake CLI image and Chainsaw e2e on kind.
 
 ## 2. v0.2.0: routing and fallback
 
 - `CLIRoute` with ordered candidates and `allowedNamespaces`.
-- Cooldowns from reset times; requeue at earliest reset.
-- Entrypoints for Codex CLI (with `auth.json` refresh CronJob) and Copilot CLI.
-- ValidatingAdmissionPolicies: immutability, SHA and digest pinning, single owner per route.
-- `held` runs and documented external-scheduler integration.
+- Fallback across CLIs on quota exhaustion; cooldowns from reset times; requeue at earliest reset.
+- Entrypoints for Codex CLI (with `auth.json` refresh CronJob) and Copilot CLI, each after its terms review.
+- ValidatingAdmissionPolicies beyond CRD validation: single owner per route.
 
-## 3. v0.3.0: operations
+## 3. v0.3.0: operations and adoption
 
 - OpenTelemetry tracing and metrics, ServiceMonitor, Grafana dashboard.
-- Per-CLI default-deny NetworkPolicy with egress allowlists.
+- Per-CLI default-deny egress with allowlists.
 - Optional MLflow exporter. See [integrations](integrations.md).
+- Artifact Hub listing, kind quickstart recording, comparison page.
 
 ## Pending terms review
 
