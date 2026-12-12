@@ -7,7 +7,7 @@ Kubernetes operator that runs official AI coding CLIs as jobs on your own subscr
 
 ## In one paragraph
 
-You create a `AgentTask`: a prompt, a pinned Git commit, and a route. switchyard picks a login with quota left, runs the official CLI unmodified in a hardened Job, and stores the result in S3-compatible storage. If the CLI reports its usage limit, that login cools down until its reset time and the run moves to the next CLI. It is a job runner, not a model proxy, and the controller never reads your credentials.
+You create an `AgentTask`: a prompt, a pinned Git commit, and a route. switchyard picks a login with quota left, runs the official CLI unmodified in a hardened Job, and stores the result in S3-compatible storage. If the CLI reports its usage limit, that login cools down until its reset time and the run moves to the next CLI. It is a job runner, not a model proxy, and the controller never reads your credentials.
 
 ## Start here
 

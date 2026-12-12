@@ -148,7 +148,7 @@ See [ADR 0004](adr/0004-held-runs-external-scheduler.md).
 
 Details in [Integrations](integrations.md). In short:
 
-- OpenTelemetry: a span per AgentTask with child spans per attempt, W3C `traceparent` from a AgentTask annotation passed to the job as `TRACEPARENT`, metrics for runs, quota events, cooldowns, lease wait and duration, configurable OTLP endpoint. Claude Code's own OTel variables pass through when configured.
+- OpenTelemetry: a span per AgentTask with child spans per attempt, W3C `traceparent` from an AgentTask annotation passed to the job as `TRACEPARENT`, metrics for runs, quota events, cooldowns, lease wait and duration, configurable OTLP endpoint. Claude Code's own OTel variables pass through when configured.
 - Prometheus: metrics on `:8443`, optional ServiceMonitor.
 - MLflow: optional exporter logging each run with params, metrics and artifacts.
 - Kubernetes Events on AgentTask for each attempt and fallback.

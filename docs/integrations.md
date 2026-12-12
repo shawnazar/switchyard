@@ -62,7 +62,7 @@ The chart can create a `ServiceMonitor` (`metrics.serviceMonitor.enabled`, off b
 
 ## Argo Workflows
 
-A step that creates a AgentTask and waits for it:
+A step that creates an AgentTask and waits for it:
 
 ```yaml
 - name: run-agent

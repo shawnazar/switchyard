@@ -11,7 +11,7 @@ Documentation: <https://shawnazar.github.io/switchyard>
 
 ## What it does
 
-switchyard is an operator and Helm chart. You describe a coding task as a `AgentTask` resource: a prompt, a Git commit to work on, and either a route or an explicit CLI. switchyard then:
+switchyard is an operator and Helm chart. You describe a coding task as an `AgentTask` resource: a prompt, a Git commit to work on, and either a route or an explicit CLI. switchyard then:
 
 1. Picks a CLI and a login that has quota left (Claude Code, OpenAI Codex CLI, GitHub Copilot CLI; Gemini CLI pending terms review).
 2. Runs that CLI, unmodified, as a hardened Kubernetes Job under a sandboxed runtime (gVisor by default, Kata or another RuntimeClass also works) with your login injected as an environment variable. Running without a sandbox takes an explicit opt-out.

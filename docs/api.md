@@ -18,7 +18,7 @@ metadata:
   name: fix-flaky-test
   namespace: team-a
 spec:
-  route: default-coding        # a AgentRoute
+  route: default-coding        # an AgentRoute
   prompt: |
     Fix the flaky test in pkg/cache and explain the cause.
   # or: promptFrom: {configMapKeyRef: {name: prompts, key: fix-flaky}}
