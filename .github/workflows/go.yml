@@ -46,10 +46,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Build the manager, clone and fake CLI images
+      - name: Build the manager, clone, entrypoint and fake CLI images
         run: |
           docker build -t switchyard-manager:ci .
           docker build --target clone -t switchyard-clone:ci .
+          docker build --target entrypoint -t switchyard-entrypoint:ci .
           docker build --target fakecli -t switchyard-fakecli:ci .
       - name: Clone image refuses unsafe input and has git
         run: |

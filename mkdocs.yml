@@ -46,6 +46,7 @@ nav:
   - API reference: api.md
   - API stability: api-stability.md
   - Integrations: integrations.md
+  - CLI images: cli-images.md
   - Threat model: threat-model.md
   - Terms of use: terms.md
   - Roadmap: roadmap.md

@@ -24,6 +24,12 @@ COPY . .
 RUN CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH} go build -a -o manager cmd/main.go
 RUN CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH} go build -a -o fakecli ./cmd/fakecli
 RUN CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH} go build -a -o clone ./cmd/clone
+RUN CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH} go build -a -o entrypoint ./cmd/entrypoint
+
+# Entrypoint for CLI images: holds only the binary. A CLI image copies it in
+# (see docs/cli-images.md); switchyard does not redistribute any CLI.
+FROM scratch AS entrypoint
+COPY --from=builder /workspace/entrypoint /entrypoint
 
 # Clone init container: checks out one commit with the git CLI (ADR 0008).
 FROM cgr.dev/chainguard/git@sha256:51d2c18b138513d8c67a0e42112dfbb225e8ab9a687878137b9f1efd741f42c0 AS clone

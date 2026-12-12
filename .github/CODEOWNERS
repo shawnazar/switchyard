@@ -23,6 +23,7 @@
 /internal/podsecurity/        @shawnazar
 
 # Entrypoints that handle credentials and quota detection
+/internal/entrypoint/            @shawnazar
 /cmd/entrypoint/              @shawnazar
 /internal/clone/                @shawnazar
 /cmd/clone/                     @shawnazar
