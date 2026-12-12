@@ -50,7 +50,7 @@ Full field sketch with YAML in the [API reference](api.md). Summary:
 
 - **CLIRun** (namespaced). One task. Either a `route` or an explicit `{cli, image, loginRef}` (pinned mode, no routing). Prompt inline or from a ConfigMap or Secret key. Workspace is a Git URL plus a full commit SHA. Settings: model, effort, maxTurns, timeoutSeconds, usageCap, allowedTools. Output to an S3 sink. `held` flag. Retry and fallback policy. The spec is immutable through CEL except `held`.
 - **CLIRoute** (cluster-scoped). Ordered candidates, each `{cli, image, loginSelector}`, plus an `allowedNamespaces` selector.
-- **CLILogin** (operator namespace; tenants cannot write it). One login of one person: `cli`, `owner`, `secretRef` (resolved in the run's namespace), `allowedNamespaces`, optional `allowedImages`, `maxConcurrent` (default 1). Status shows `cooldownUntil`, `activeRuns`, `lastQuotaEvent` and Ready / CoolingDown conditions.
+- **CLILogin** (operator namespace; tenants cannot write it). One login of one person, named `<owner>-<cli>` so a person has at most one login per CLI ([ADR 0007](adr/0007-one-login-per-owner-and-cli.md)): `cli`, `owner`, `secretRef` (resolved in the run's namespace), `allowedNamespaces`, optional `allowedImages`, `maxConcurrent` (default 1). Status shows `cooldownUntil`, `activeRuns`, `lastQuotaEvent` and Ready / CoolingDown conditions.
 
 ### CLIRun lifecycle
 

@@ -54,7 +54,7 @@ spec:
 spec:
   cli: claude-code
   image: ghcr.io/example/claude-code@sha256:0000000000000000000000000000000000000000000000000000000000000000
-  loginRef: alice-claude-max   # a CLILogin
+  loginRef: alice-claude-code  # a CLILogin, named <owner>-<cli>
   prompt: Summarize open TODOs.
   workspace: {gitURL: https://github.com/example/app.git, commit: 3f2a9c1e5b7d4a6f8e0c2b4d6a8f0e2c4b6d8a0f}
 ```
@@ -67,15 +67,15 @@ spec:
 status:
   observedGeneration: 1
   phase: Running               # Pending | Held | Running | Succeeded | Failed
-  leaseName: alice-claude-max-0
+  leaseName: alice-claude-code-0
   attempts:
     - cli: codex
-      login: alice-codex-plus
+      login: alice-codex
       jobName: fix-flaky-test-1
       result: QuotaExhausted
       reason: "usage limit, resets 2026-12-11T18:00:00Z"
     - cli: claude-code
-      login: alice-claude-max
+      login: alice-claude-code
       jobName: fix-flaky-test-2
       result: Running
   artifacts:
@@ -110,31 +110,31 @@ spec:
   candidates:                  # tried in this order
     - cli: claude-code
       image: ghcr.io/example/claude-code@sha256:0000000000000000000000000000000000000000000000000000000000000000
-      loginSelector: {matchLabels: {owner: alice, cli: claude-code}}
+      loginSelector: {matchLabels: {switchyard.example/owner: alice, switchyard.example/cli: claude-code}}
     - cli: codex
       image: ghcr.io/example/codex@sha256:0000000000000000000000000000000000000000000000000000000000000000
-      loginSelector: {matchLabels: {owner: alice, cli: codex}}
+      loginSelector: {matchLabels: {switchyard.example/owner: alice, switchyard.example/cli: codex}}
     - cli: copilot
       image: ghcr.io/example/copilot@sha256:0000000000000000000000000000000000000000000000000000000000000000
-      loginSelector: {matchLabels: {owner: alice, cli: copilot}}
+      loginSelector: {matchLabels: {switchyard.example/owner: alice, switchyard.example/cli: copilot}}
 ```
 
 ## CLILogin
 
-Lives in the operator namespace. Tenants cannot create or edit it. One login belongs to one person.
+Lives in the operator namespace. Tenants cannot create or edit it. One login belongs to one person, and a person has at most one login per CLI: the name must be `<owner>-<cli>`, `owner` and `cli` cannot change, and the owner and CLI labels must match the spec ([ADR 0007](adr/0007-one-login-per-owner-and-cli.md)).
 
 ```yaml
 apiVersion: switchyard.example/v1alpha1
 kind: CLILogin
 metadata:
-  name: alice-claude-max
+  name: alice-claude-code     # must be <owner>-<cli>
   namespace: switchyard-system
-  labels: {owner: alice, cli: claude-code}
+  labels: {switchyard.example/owner: alice, switchyard.example/cli: claude-code}  # must match spec
 spec:
   cli: claude-code
   owner: alice                 # a single person; never a shared account
   secretRef:                   # resolved in the namespace of the run that uses the login
-    name: alice-claude-max
+    name: alice-claude-code
     key: token
   allowedNamespaces:           # namespaces whose runs may use this login
     matchLabels:

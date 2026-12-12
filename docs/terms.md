@@ -18,6 +18,7 @@ Terms change. The links above are where to check; this page is not legal advice 
 ## Logins are personal
 
 - Each `CLILogin` has exactly one `owner`, a single person.
+- A person has at most one login per CLI. Rotating through several accounts of the same provider to get around its limits is refused at admission.
 - Every login a run can fall back to must belong to the same person. Admission rejects routes whose candidates match logins with different owners.
 - Never share an account between people, pool accounts across people, or fall back onto someone else's login.
 - If several people use one cluster, each person has their own logins and their own routes.
