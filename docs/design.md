@@ -80,9 +80,12 @@ Each login has `maxConcurrent` slots, each backed by a `coordination.k8s.io/v1` 
 
 - **Acquire** by `Create`. `AlreadyExists` means the slot is busy; try the next index.
 - **holderIdentity** is the AgentTask UID.
-- **Stale takeover**: if the holder run no longer exists or the lease has expired, `Update` with a `resourceVersion` precondition. A conflict means another reconcile won; move on.
+- **Stale takeover**: only when the holder task no longer exists, its name now belongs to a task with a different UID, or it has finished. Never by time alone: slot Leases have no duration. Takeover is an `Update` with a `resourceVersion` precondition; a conflict means another reconcile won, so move on.
+- **Reads** of Leases and holder tasks go to the API server, not the informer cache, so a stale cache cannot hand one task two slots or take a live task's slot.
+- **Labels**: slot Leases carry `switchyard.shawnazar.me/slot`; the account, task namespace and task name are annotations, because account names can exceed the label value limit.
 - **Ordering**: write `status.leaseName` before creating the Job, so a crash between the two leaves a record the next reconcile can resume or release.
-- **Release**: delete the Lease when the attempt ends.
+- **Release**: delete the Lease when the attempt ends, with UID and `resourceVersion` preconditions, and only if this task holds it.
+- `AgentAccount.status.activeRuns` counts held slots, updated whenever a slot Lease changes. RBAC for Leases is a Role in the operator namespace only.
 
 ## Jobs
 
