@@ -35,6 +35,8 @@ const (
 	ExitQuotaExhausted = 75
 	// ExitTimeout means the wrapper stopped the CLI at timeoutSeconds.
 	ExitTimeout = 124
+	// ExitCommitMismatch means the clone container could not check out the requested commit.
+	ExitCommitMismatch = 3
 )
 
 // Artifact file names in the output directory, uploaded by the uploader container.

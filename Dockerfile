@@ -23,6 +23,13 @@ COPY . .
 # by leaving it empty we can ensure that the container and binary shipped on it will have the same platform.
 RUN CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH} go build -a -o manager cmd/main.go
 RUN CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH} go build -a -o fakecli ./cmd/fakecli
+RUN CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH} go build -a -o clone ./cmd/clone
+
+# Clone init container: checks out one commit with the git CLI (ADR 0008).
+FROM cgr.dev/chainguard/git@sha256:51d2c18b138513d8c67a0e42112dfbb225e8ab9a687878137b9f1efd741f42c0 AS clone
+COPY --from=builder /workspace/clone /usr/local/bin/clone
+USER 65532:65532
+ENTRYPOINT ["/usr/local/bin/clone"]
 
 # Fake CLI for envtest, e2e and the quickstart. It calls no provider and needs no credentials.
 FROM gcr.io/distroless/static:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5 AS fakecli

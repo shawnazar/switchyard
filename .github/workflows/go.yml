@@ -46,10 +46,20 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Build the manager and fake CLI images
+      - name: Build the manager, clone and fake CLI images
         run: |
           docker build -t switchyard-manager:ci .
+          docker build --target clone -t switchyard-clone:ci .
           docker build --target fakecli -t switchyard-fakecli:ci .
+      - name: Clone image refuses unsafe input and has git
+        run: |
+          docker run --rm --entrypoint git switchyard-clone:ci --version
+          set +e
+          docker run --rm --read-only --cap-drop=ALL --security-opt no-new-privileges --tmpfs /tmp \
+            -e SWITCHYARD_GIT_URL=file:///etc -e SWITCHYARD_COMMIT=3f2a9c1e5b7d4a6f8e0c2b4d6a8f0e2c4b6d8a0f \
+            -e SWITCHYARD_WORKSPACE=/tmp/w -e SWITCHYARD_TERMINATION_LOG=/tmp/report switchyard-clone:ci
+          code=$?
+          if [ "$code" != 1 ]; then echo "clone: exit $code, want 1"; exit 1; fi
       - name: Fake CLI follows the exit code contract
         run: |
           set +e

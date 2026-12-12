@@ -2,6 +2,8 @@
 IMG ?= controller:latest
 # Image for the fake CLI used in tests.
 FAKECLI_IMG ?= switchyard-fakecli:latest
+# Image for the clone init container.
+CLONE_IMG ?= switchyard-clone:latest
 # YEAR defines the year value used for substituting the YEAR placeholder in the boilerplate header.
 YEAR ?= $(shell date +%Y)
 
@@ -109,6 +111,10 @@ docker-push: ## Push docker image with the manager.
 # - be able to push the image to your registry (i.e. if you do not set a valid value via IMG=<myregistry/image:<tag>> then the export will fail)
 # To adequately provide solutions that are compatible with multiple platforms, you should consider using this option.
 PLATFORMS ?= linux/arm64,linux/amd64,linux/s390x,linux/ppc64le
+.PHONY: docker-build-clone
+docker-build-clone: ## Build the clone init container image.
+	$(CONTAINER_TOOL) build --target clone -t ${CLONE_IMG} .
+
 .PHONY: docker-build-fakecli
 docker-build-fakecli: ## Build the fake CLI test image.
 	$(CONTAINER_TOOL) build --target fakecli -t ${FAKECLI_IMG} .

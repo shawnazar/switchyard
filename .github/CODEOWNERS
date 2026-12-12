@@ -24,6 +24,8 @@
 
 # Entrypoints that handle credentials and quota detection
 /cmd/entrypoint/              @shawnazar
+/internal/clone/                @shawnazar
+/cmd/clone/                     @shawnazar
 /internal/runner/              @shawnazar
 
 # Decisions and security policy

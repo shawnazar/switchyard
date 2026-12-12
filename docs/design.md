@@ -102,7 +102,7 @@ Each login has `maxConcurrent` slots, each backed by a `coordination.k8s.io/v1` 
 
 Each pod has three containers, each holding one credential ([ADR 0008](adr/0008-job-pod-shape-and-credential-separation.md)):
 
-- a clone init container with the optional Git credentials, which fails the run as `CommitMismatch` unless `HEAD` equals the requested SHA;
+- a clone init container with the optional Git credentials, which fails the run as `CommitMismatch` (exit code 3) unless `HEAD` equals the requested SHA. It runs the git CLI with a locked-down configuration: https only, no redirects, no hooks, no submodules, no system or global config, and no inherited environment. It fetches the exact commit shallowly, falling back to a full fetch when the server refuses a bare SHA. The token reaches git only as an HTTP header in per-process configuration, scoped to the repository's origin, so it is never written to `.git/config`, the remote URL or any file in the workspace. It is sent as HTTP Basic auth with the username `x-access-token`, which GitHub, GitLab and Gitea accept for tokens;
 - the CLI container with only the login token;
 - an upload container with only the S3 credentials. It is a native sidecar (an init container with `restartPolicy: Always`): Kubernetes stops it only after the CLI container exits, and it uploads whatever is in the output directory within the termination grace period. Its exit code does not decide the pod's outcome, so a quota hit, crash or timeout still uploads the stream.
 
