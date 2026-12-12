@@ -18,5 +18,14 @@
   },
   "pre-commit": {
     "enabled": true
-  }
+  },
+  "packageRules": [
+    {
+      "description": "docs/requirements.txt is a hashed lock compiled for Python 3.13; move both together on purpose",
+      "matchDepNames": [
+        "python"
+      ],
+      "allowedVersions": "<3.14"
+    }
+  ]
 }
