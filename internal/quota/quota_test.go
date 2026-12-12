@@ -182,9 +182,13 @@ func TestScrubCleansWhatLintFinds(t *testing.T) {
 
 func TestParseRejectsBadRules(t *testing.T) {
 	for _, bad := range []string{
-		"cli: x\nversion: 1\n", // no result.match
-		"cli: x\nversion: 0\nresult: {match: {type: result}}\n",      // no version
-		"cli: x\nversion: 1\nresult: {match: {type: r}}\nbogus: 1\n", // unknown key
+		// no result.match
+		"cli: x\nversion: 1\n",
+		// no version
+		"cli: x\nversion: 0\nresult: {match: {type: result}}\n",
+		// unknown key
+		"cli: x\nversion: 1\nresult: {match: {type: r}}\nbogus: 1\n",
+		// bad regexp
 		"cli: x\nversion: 1\nresult: {match: {type: r}}\nlimitMessages: ['(']\n",
 	} {
 		if _, err := Parse([]byte(bad)); err == nil {
