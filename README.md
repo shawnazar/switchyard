@@ -47,7 +47,7 @@ flowchart LR
   job2 --> s3
 ```
 
-The controller never reads Secrets. Only the job pod receives a login, through an environment variable that references the Secret. See [ADR 0003](docs/adr/0003-controller-never-reads-secrets.md).
+The controller never reads Secrets. Only the job pod receives a login, through an environment variable that references the Secret. See [ADR 0003](docs/adr/0003-controller-never-reads-secrets.md). The [threat model](docs/threat-model.md) covers what a malicious repository, a stolen login or a compromised controller can reach.
 
 If you already run your own queue, set `held: true` on a run and switchyard waits until your scheduler releases it. `CLILogin` status exposes cooldowns and active runs so the scheduler can decide. See [ADR 0004](docs/adr/0004-held-runs-external-scheduler.md).
 

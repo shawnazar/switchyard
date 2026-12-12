@@ -112,6 +112,8 @@ Codex subscription logins use an `auth.json` that needs periodic refresh. A sepa
 
 ## Security
 
+See the [threat model](threat-model.md) for who is trusted with what and what an attacker can reach.
+
 ### Job pods
 
 - Restricted Pod Security Standard: `runAsNonRoot`, `readOnlyRootFilesystem`, drop ALL capabilities, seccomp `RuntimeDefault`, no privilege escalation.
