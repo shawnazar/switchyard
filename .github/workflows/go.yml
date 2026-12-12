@@ -64,7 +64,7 @@ jobs:
           if [ "$code" != 1 ]; then echo "clone: exit $code, want 1"; exit 1; fi
       - name: Uploader uploads to an S3-compatible store and refuses symlinks
         env:
-          SEAWEEDFS: docker.io/chrislusf/seaweedfs@sha256:80f494e312a741435902d0fad7b69affaad6f1098905d07f142366f98b257dd4
+          SEAWEEDFS: docker.io/chrislusf/seaweedfs@sha256:ac75168c58bd25cb9a01ae7e41647373c53a20894ed5696f3aa2d17f12a29e6f
         run: |
           set -eu
           work="$(mktemp -d)"
@@ -90,7 +90,7 @@ jobs:
             -e AWS_ACCESS_KEY_ID="$access" -e AWS_SECRET_ACCESS_KEY="$secret" \
             switchyard-uploader:ci
           sleep 2
-          docker stop -t 60 up
+          docker stop -t 60 up || { docker logs sw | tail -20; docker logs up; exit 1; }
           docker logs up 2>&1 | grep -q 'patch.diff: is a symlink'
           listing="$(docker exec sw sh -c 'echo "fs.ls /buckets/runs/ci/ns/task-uid/0" | weed shell')"
           echo "$listing"
