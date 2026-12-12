@@ -38,6 +38,13 @@ Changes to the API, security model or project contract need an Architecture Deci
 
 ## Development setup
 
+Install the pre-commit hooks once. They mirror CI: em dash check, gitleaks, actionlint, YAML and JSON checks, whitespace fixes.
+
+```sh
+pip install pre-commit==4.7.0
+pre-commit install
+```
+
 Docs:
 
 ```sh

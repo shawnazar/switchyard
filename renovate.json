@@ -5,11 +5,18 @@
     "helpers:pinGitHubActionDigests",
     ":semanticCommits"
   ],
-  "labels": ["dependencies"],
+  "labels": [
+    "dependencies"
+  ],
   "pip-compile": {
-    "managerFilePatterns": ["/(^|/)docs/requirements\\.txt$/"]
+    "managerFilePatterns": [
+      "/(^|/)docs/requirements\\.txt$/"
+    ]
   },
   "pip_requirements": {
     "enabled": false
+  },
+  "pre-commit": {
+    "enabled": true
   }
 }
