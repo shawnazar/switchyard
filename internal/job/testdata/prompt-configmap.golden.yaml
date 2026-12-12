@@ -1,0 +1,161 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  annotations:
+    switchyard.shawnazar.me/task-name: summarize-todos
+  labels:
+    app.kubernetes.io/managed-by: switchyard
+    switchyard.shawnazar.me/attempt: "1"
+    switchyard.shawnazar.me/task-uid: 6f0d3c1a-1111-4222-8333-944455556666
+  name: summarize-todos-1
+  namespace: team-a
+  ownerReferences:
+  - apiVersion: switchyard.shawnazar.me/v1alpha1
+    blockOwnerDeletion: true
+    controller: true
+    kind: AgentTask
+    name: summarize-todos
+    uid: 6f0d3c1a-1111-4222-8333-944455556666
+spec:
+  activeDeadlineSeconds: 3720
+  backoffLimit: 0
+  podFailurePolicy:
+    rules:
+    - action: FailJob
+      onExitCodes:
+        containerName: cli
+        operator: In
+        values:
+        - 75
+  template:
+    metadata:
+      annotations:
+        switchyard.shawnazar.me/task-name: summarize-todos
+      labels:
+        app.kubernetes.io/managed-by: switchyard
+        switchyard.shawnazar.me/attempt: "1"
+        switchyard.shawnazar.me/task-uid: 6f0d3c1a-1111-4222-8333-944455556666
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - env:
+        - name: CLAUDE_CODE_OAUTH_TOKEN
+          valueFrom:
+            secretKeyRef:
+              key: token
+              name: alice-claude-code
+        - name: CLAUDE_CODE_SUBPROCESS_ENV_SCRUB
+          value: "1"
+        - name: HOME
+          value: /home/agent
+        - name: TMPDIR
+          value: /tmp
+        - name: SWITCHYARD_OUTPUT_DIR
+          value: /switchyard/out
+        - name: SWITCHYARD_WORKSPACE
+          value: /workspace
+        - name: SWITCHYARD_COMMIT
+          value: 3f2a9c1e5b7d4a6f8e0c2b4d6a8f0e2c4b6d8a0f
+        - name: SWITCHYARD_TIMEOUT_SECONDS
+          value: "3600"
+        - name: SWITCHYARD_PROMPT_FILE
+          value: /switchyard/prompt/prompt
+        image: registry.example.com/agents/claude-code@sha256:1111111111111111111111111111111111111111111111111111111111111111
+        name: cli
+        resources:
+          limits:
+            memory: 4Gi
+          requests:
+            cpu: 500m
+            memory: 1Gi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          readOnlyRootFilesystem: true
+          runAsNonRoot: true
+          seccompProfile:
+            type: RuntimeDefault
+        terminationMessagePath: /dev/termination-log
+        terminationMessagePolicy: File
+        volumeMounts:
+        - mountPath: /workspace
+          name: workspace
+        - mountPath: /home/agent
+          name: home
+        - mountPath: /tmp
+          name: tmp-cli
+        - mountPath: /switchyard/out
+          name: out
+        - mountPath: /switchyard/prompt
+          name: prompt
+          readOnly: true
+      enableServiceLinks: false
+      initContainers:
+      - env:
+        - name: SWITCHYARD_GIT_URL
+          value: https://git.example.com/app.git
+        - name: SWITCHYARD_COMMIT
+          value: 3f2a9c1e5b7d4a6f8e0c2b4d6a8f0e2c4b6d8a0f
+        - name: SWITCHYARD_WORKSPACE
+          value: /workspace
+        - name: HOME
+          value: /tmp
+        image: registry.example.com/switchyard/clone@sha256:2222222222222222222222222222222222222222222222222222222222222222
+        name: clone
+        resources:
+          limits:
+            memory: 256Mi
+          requests:
+            cpu: 50m
+            memory: 64Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          readOnlyRootFilesystem: true
+          runAsNonRoot: true
+          seccompProfile:
+            type: RuntimeDefault
+        volumeMounts:
+        - mountPath: /workspace
+          name: workspace
+        - mountPath: /tmp
+          name: tmp-clone
+      restartPolicy: Never
+      runtimeClassName: gvisor
+      securityContext:
+        fsGroup: 65532
+        runAsGroup: 65532
+        runAsNonRoot: true
+        runAsUser: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      terminationGracePeriodSeconds: 120
+      volumes:
+      - emptyDir:
+          sizeLimit: 8Gi
+        name: workspace
+      - emptyDir:
+          sizeLimit: 1Gi
+        name: home
+      - emptyDir:
+          sizeLimit: 1Gi
+        name: out
+      - emptyDir:
+          sizeLimit: 256Mi
+        name: tmp-clone
+      - emptyDir:
+          sizeLimit: 1Gi
+        name: tmp-cli
+      - configMap:
+          defaultMode: 288
+          items:
+          - key: task
+            path: prompt
+          name: prompts
+        name: prompt
+  ttlSecondsAfterFinished: 3600
+status: {}

@@ -94,6 +94,7 @@ Each login has `maxConcurrent` slots, each backed by a `coordination.k8s.io/v1` 
 - One timeout enforced twice: the entrypoint stops the CLI at `settings.timeoutSeconds`, and `activeDeadlineSeconds` is set slightly higher.
 - `podFailurePolicy` with `FailJob` on exit code 75, so a quota hit fails fast and is distinguishable from other failures.
 - `ttlSecondsAfterFinished` so finished Jobs do not pile up.
+- Job names longer than 63 characters are shortened with a hash of the task name, so they stay deterministic and fit the `job-name` pod label.
 - `settings.retries` defaults to 0 and covers ordinary failures only. `QuotaExhausted`, `LoginSecretMissing`, `CommitMismatch` and `PatchTooLarge` never retry inside switchyard ([ADR 0008](adr/0008-job-pod-shape-and-credential-separation.md)).
 - A **finalizer** on AgentTask deletes its Job and frees its Lease. Owner references cannot cross namespaces, so the Lease in the operator namespace needs explicit cleanup.
 
@@ -103,7 +104,11 @@ Each pod has three containers, each holding one credential ([ADR 0008](adr/0008-
 
 - a clone init container with the optional Git credentials, which fails the run as `CommitMismatch` unless `HEAD` equals the requested SHA;
 - the CLI container with only the login token;
-- an upload container with only the S3 credentials, which waits for the CLI and uploads the artifacts.
+- an upload container with only the S3 credentials. It is a native sidecar (an init container with `restartPolicy: Always`): Kubernetes stops it only after the CLI container exits, and it uploads whatever is in the output directory within the termination grace period. Its exit code does not decide the pod's outcome, so a quota hit, crash or timeout still uploads the stream.
+
+Only two volumes are shared, each by one pair of containers: the workspace (clone to CLI) and the output directory (CLI to uploader, read-only for the uploader). Each container has its own `/tmp`, so files the clone container leaves behind never reach the CLI. The clone container must not leave credentials in the workspace's `.git`. The pod spec is covered by golden-file tests in `internal/job`, so any change to it shows up in review.
+
+The inline `prompt` is capped at 64 KiB because it reaches the CLI as an environment variable. Longer prompts use `promptFrom.configMapKeyRef`, which is mounted as a read-only file. ConfigMap volumes are allowed; Secret volumes are not.
 
 Artifacts go under `<prefix>/<namespace>/<run>-<uid>/<attempt>/`: `stream.jsonl`, `result.json` and a size-capped `patch.diff`. The runner never pushes to Git.
 

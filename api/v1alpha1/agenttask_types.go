@@ -64,10 +64,13 @@ type AgentTaskSpec struct {
 	// +optional
 	Held *bool `json:"held,omitempty"`
 
-	// prompt is the task, inline. Exactly one of prompt or promptFrom is required.
+	// prompt is the task, inline, at most 64 KiB. It reaches the CLI container as an
+	// environment variable, and Linux limits one variable to 128 KiB. Use
+	// promptFrom.configMapKeyRef for longer prompts. Exactly one of prompt or
+	// promptFrom is required.
 	// +optional
 	// +kubebuilder:validation:MinLength=1
-	// +kubebuilder:validation:MaxLength=262144
+	// +kubebuilder:validation:MaxLength=65536
 	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="prompt is immutable"
 	Prompt string `json:"prompt,omitempty"`
 

@@ -197,9 +197,12 @@ spec:
                 - message: output is immutable
                   rule: self == oldSelf
               prompt:
-                description: prompt is the task, inline. Exactly one of prompt or
+                description: |-
+                  prompt is the task, inline, at most 64 KiB. It reaches the CLI container as an
+                  environment variable, and Linux limits one variable to 128 KiB. Use
+                  promptFrom.configMapKeyRef for longer prompts. Exactly one of prompt or
                   promptFrom is required.
-                maxLength: 262144
+                maxLength: 65536
                 minLength: 1
                 type: string
                 x-kubernetes-validations:

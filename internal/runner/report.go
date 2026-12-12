@@ -52,6 +52,22 @@ const (
 	DefaultTerminationLog = "/dev/termination-log"
 )
 
+// Environment variables the job builder sets on the CLI container and the
+// entrypoint reads. Settings that are not set are left to the CLI's defaults.
+const (
+	EnvPrompt          = "SWITCHYARD_PROMPT"      // inline prompt or one from a Secret
+	EnvPromptFile      = "SWITCHYARD_PROMPT_FILE" // path of a prompt mounted from a ConfigMap
+	EnvWorkspace       = "SWITCHYARD_WORKSPACE"
+	EnvCommit          = "SWITCHYARD_COMMIT"
+	EnvModel           = "SWITCHYARD_MODEL"
+	EnvEffort          = "SWITCHYARD_EFFORT"
+	EnvMaxTurns        = "SWITCHYARD_MAX_TURNS"
+	EnvTimeoutSeconds  = "SWITCHYARD_TIMEOUT_SECONDS"
+	EnvMaxBudgetUSD    = "SWITCHYARD_MAX_BUDGET_USD"
+	EnvAllowedTools    = "SWITCHYARD_ALLOWED_TOOLS"    // newline-separated
+	EnvDisallowedTools = "SWITCHYARD_DISALLOWED_TOOLS" // newline-separated
+)
+
 // MaxReportBytes is the kubelet's limit for a termination message.
 const MaxReportBytes = 4096
 
