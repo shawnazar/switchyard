@@ -46,6 +46,7 @@ type Settings struct {
 	Effort          string
 	MaxTurns        int
 	MaxBudgetUSD    string
+	PermissionMode  switchyardv1alpha1.PermissionMode
 	AllowedTools    []string
 	DisallowedTools []string
 }
@@ -112,6 +113,7 @@ func FromEnv(getenv func(string) string) (Options, error) {
 			Model:           getenv(runner.EnvModel),
 			Effort:          getenv(runner.EnvEffort),
 			MaxBudgetUSD:    getenv(runner.EnvMaxBudgetUSD),
+			PermissionMode:  switchyardv1alpha1.PermissionMode(getenv(runner.EnvPermissionMode)),
 			AllowedTools:    lines(getenv(runner.EnvAllowedTools)),
 			DisallowedTools: lines(getenv(runner.EnvDisallowedTools)),
 		},

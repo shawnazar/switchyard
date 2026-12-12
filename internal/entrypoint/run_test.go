@@ -205,13 +205,23 @@ func TestCLIGetsOnlyAllowlistedEnvAndSafeFlags(t *testing.T) {
 	}
 	joined := strings.Join(args, " ")
 	for _, want := range []string{"--print", "--output-format stream-json", "--setting-sources user",
-		"--permission-mode dontAsk", "--model m", "--max-turns 5", "--allowedTools=Bash(git log *)"} {
+		"--permission-mode bypassPermissions", "--model m", "--max-turns 5", "--allowedTools=Bash(git log *)"} {
 		if !strings.Contains(joined, want) {
 			t.Errorf("args lack %q: %s", want, joined)
 		}
 	}
-	if strings.Contains(joined, "dangerously") || strings.Contains(joined, "bypassPermissions") {
-		t.Errorf("args skip permissions: %s", joined)
+}
+
+func TestPermissionModes(t *testing.T) {
+	c := &ClaudeCode{}
+	for mode, want := range map[switchyardv1alpha1.PermissionMode]string{
+		"": "bypassPermissions", switchyardv1alpha1.PermissionModeBypassPermissions: "bypassPermissions",
+		switchyardv1alpha1.PermissionModeAcceptEdits: "acceptEdits", switchyardv1alpha1.PermissionModeDontAsk: "dontAsk",
+	} {
+		args := strings.Join(c.Args(Settings{PermissionMode: mode}), " ")
+		if !strings.Contains(args, "--permission-mode "+want) || strings.Contains(args, "dangerously") {
+			t.Errorf("%q: %s", mode, args)
+		}
 	}
 }
 

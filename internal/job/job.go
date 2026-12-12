@@ -371,6 +371,11 @@ func cliContainer(
 	default:
 		env = append(env, corev1.EnvVar{Name: runner.EnvPrompt, Value: task.Spec.Prompt})
 	}
+	mode := switchyardv1alpha1.PermissionModeBypassPermissions
+	if s := task.Spec.Settings; s != nil && s.PermissionMode != "" {
+		mode = s.PermissionMode
+	}
+	env = append(env, corev1.EnvVar{Name: runner.EnvPermissionMode, Value: string(mode)})
 	if s := task.Spec.Settings; s != nil {
 		env = appendIf(env, runner.EnvModel, s.Model)
 		env = appendIf(env, runner.EnvEffort, s.Effort)

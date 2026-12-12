@@ -393,6 +393,19 @@ spec:
                     maxLength: 128
                     minLength: 1
                     type: string
+                  permissionMode:
+                    description: |-
+                      permissionMode is how the CLI treats tool calls that would ask for approval,
+                      since no one is there to answer. BypassPermissions (the default) runs every
+                      call: the task is contained by its single-use, sandboxed pod, which holds only
+                      its own workspace and login. AcceptEdits allows file edits and denies other
+                      calls that would ask. DontAsk denies every call that would ask, so the task can
+                      do only what the CLI allows by default plus allowedTools.
+                    enum:
+                    - BypassPermissions
+                    - AcceptEdits
+                    - DontAsk
+                    type: string
                   retries:
                     description: retries is how many times an ordinary failure is
                       retried. Quota and setup failures never retry.

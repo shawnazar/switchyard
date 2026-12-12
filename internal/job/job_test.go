@@ -78,7 +78,7 @@ func fullTask() *switchyardv1alpha1.AgentTask {
 		LocalObjectReference: corev1.LocalObjectReference{Name: "git-creds"}, Key: "token",
 	}
 	t.Spec.Settings = &switchyardv1alpha1.RunSettings{
-		Model: "some-model", Effort: "high", MaxTurns: 40, TimeoutSeconds: 1800, MaxBudgetUSD: "2.50",
+		Model: "some-model", Effort: "high", PermissionMode: switchyardv1alpha1.PermissionModeDontAsk, MaxTurns: 40, TimeoutSeconds: 1800, MaxBudgetUSD: "2.50",
 		AllowedTools: []string{"Read", "Bash(git log:*)"}, DisallowedTools: []string{"WebFetch"},
 	}
 	t.Spec.Output.S3 = switchyardv1alpha1.S3Output{

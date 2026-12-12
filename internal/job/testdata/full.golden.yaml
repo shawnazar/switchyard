@@ -60,6 +60,8 @@ spec:
           value: "1800"
         - name: SWITCHYARD_PROMPT
           value: Summarize open TODOs.
+        - name: SWITCHYARD_PERMISSION_MODE
+          value: DontAsk
         - name: SWITCHYARD_MODEL
           value: some-model
         - name: SWITCHYARD_EFFORT

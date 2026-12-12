@@ -172,6 +172,16 @@ type RunSettings struct {
 	// +kubebuilder:validation:XValidation:rule="self.matches('^[0-9]+(\\\\.[0-9]{1,2})?$')",message="maxBudgetUSD must be a decimal such as 5 or 2.50"
 	MaxBudgetUSD string `json:"maxBudgetUSD,omitempty"`
 
+	// permissionMode is how the CLI treats tool calls that would ask for approval,
+	// since no one is there to answer. BypassPermissions (the default) runs every
+	// call: the task is contained by its single-use, sandboxed pod, which holds only
+	// its own workspace and login. AcceptEdits allows file edits and denies other
+	// calls that would ask. DontAsk denies every call that would ask, so the task can
+	// do only what the CLI allows by default plus allowedTools.
+	// +optional
+	// +kubebuilder:validation:Enum=BypassPermissions;AcceptEdits;DontAsk
+	PermissionMode PermissionMode `json:"permissionMode,omitempty"`
+
 	// retries is how many times an ordinary failure is retried. Quota and setup failures never retry.
 	// +optional
 	// +kubebuilder:validation:Minimum=0
@@ -270,6 +280,16 @@ const (
 	RunPhaseRunning   RunPhase = "Running"
 	RunPhaseSucceeded RunPhase = "Succeeded"
 	RunPhaseFailed    RunPhase = "Failed"
+)
+
+// PermissionMode is how the CLI treats tool calls that would ask for approval.
+type PermissionMode string
+
+// Permission modes.
+const (
+	PermissionModeBypassPermissions PermissionMode = "BypassPermissions"
+	PermissionModeAcceptEdits       PermissionMode = "AcceptEdits"
+	PermissionModeDontAsk           PermissionMode = "DontAsk"
 )
 
 // RunResult is how the last attempt ended.

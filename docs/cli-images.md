@@ -38,14 +38,22 @@ For Claude Code it runs:
 
 ```text
 claude --print --output-format stream-json --verbose \
-  --setting-sources user --permission-mode dontAsk --no-session-persistence \
+  --setting-sources user --permission-mode MODE --no-session-persistence \
   [--model M] [--effort E] [--max-turns N] [--max-budget-usd B] \
   [--allowedTools=T ...] [--disallowedTools=T ...]
 ```
 
 - **Prompt:** goes to the CLI's stdin.
 - **Repository settings:** `--setting-sources user` keeps the repository's `.claude` settings from loading.
-- **Permissions:** `--permission-mode dontAsk` denies any tool call that would need approval. A task can do what the CLI allows without asking, plus what `settings.allowedTools` grants. Nothing waits for a human, and permissions are never skipped.
+- **Permissions:** `settings.permissionMode` picks how tool calls that would ask for approval are handled, since nobody is there to answer:
+
+  | `permissionMode` | CLI flag | Effect |
+  |---|---|---|
+  | `BypassPermissions` (default) | `bypassPermissions` | every call runs; the single-use, sandboxed pod is the boundary |
+  | `AcceptEdits` | `acceptEdits` | file edits run; other calls that would ask are denied |
+  | `DontAsk` | `dontAsk` | every call that would ask is denied; `allowedTools` grants more |
+
+  The default relies on the pod's containment: a sandbox RuntimeClass, restricted pod security, no service account token, egress limits, and only this task's workspace and login. Choose `DontAsk` on clusters without a sandbox if a task does not need to run commands.
 - **Environment:** the CLI gets only `CLAUDE_CODE_OAUTH_TOKEN`, `HOME`, `TMPDIR`, `PATH`, `TRACEPARENT` and `OTEL_*`. It also gets `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1`, `DISABLE_AUTOUPDATER=1` and `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1`. API key and base URL variables never reach it. In print mode an API key would otherwise take precedence over the subscription login.
 - **Timeout:** the CLI runs in its own process group. At `settings.timeoutSeconds` the whole group gets SIGTERM, then SIGKILL 10 seconds later. The result is `Timeout` (exit 124).
 - **Artifacts:** it writes `stream.jsonl` (the raw stream), `result.json` (the final result event) and `patch.diff`.

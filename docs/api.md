@@ -31,6 +31,7 @@ spec:
     maxTurns: 40
     timeoutSeconds: 3600
     maxBudgetUSD: ""           # usage cap, passed to the CLI when supported
+    permissionMode: BypassPermissions  # or AcceptEdits, DontAsk; see CLI images
     retries: 0                 # ordinary failures only; quota and setup failures never retry
     allowedTools: [Read, Edit, Bash]
     disallowedTools: []

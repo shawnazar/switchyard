@@ -48,14 +48,13 @@ const TokenEnv = "CLAUDE_CODE_OAUTH_TOKEN"
 // Args builds the command line. The prompt goes to stdin.
 //
 // --setting-sources user keeps the untrusted repository's .claude settings from
-// loading. --permission-mode dontAsk denies any tool call that would need
-// approval, so a task can do only what the CLI allows by default plus what
-// allowedTools grants; nothing waits for a human.
+// loading. The permission mode comes from the task (default bypassPermissions);
+// no mode waits for a human.
 func (c *ClaudeCode) Args(s Settings) []string {
 	args := []string{
 		"--print", "--output-format", "stream-json", "--verbose",
 		"--setting-sources", "user",
-		"--permission-mode", "dontAsk",
+		"--permission-mode", ccPermissionMode(s.PermissionMode),
 		"--no-session-persistence",
 	}
 	if s.Model != "" {
@@ -78,6 +77,19 @@ func (c *ClaudeCode) Args(s Settings) []string {
 		args = append(args, "--disallowedTools="+t)
 	}
 	return args
+}
+
+// ccPermissionMode maps the API's mode to the CLI's flag value. Unknown or empty
+// values get the API default.
+func ccPermissionMode(m switchyardv1alpha1.PermissionMode) string {
+	switch m {
+	case switchyardv1alpha1.PermissionModeAcceptEdits:
+		return "acceptEdits"
+	case switchyardv1alpha1.PermissionModeDontAsk:
+		return "dontAsk"
+	default:
+		return "bypassPermissions"
+	}
 }
 
 // Env turns off the auto-updater and non-essential traffic (no telemetry or

@@ -66,6 +66,7 @@ const (
 	EnvMaxTurns        = "SWITCHYARD_MAX_TURNS"
 	EnvTimeoutSeconds  = "SWITCHYARD_TIMEOUT_SECONDS"
 	EnvMaxBudgetUSD    = "SWITCHYARD_MAX_BUDGET_USD"
+	EnvPermissionMode  = "SWITCHYARD_PERMISSION_MODE"  // a v1alpha1.PermissionMode
 	EnvAllowedTools    = "SWITCHYARD_ALLOWED_TOOLS"    // newline-separated
 	EnvDisallowedTools = "SWITCHYARD_DISALLOWED_TOOLS" // newline-separated
 )

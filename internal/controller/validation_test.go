@@ -67,6 +67,9 @@ var _ = Describe("AgentTask validation", func() {
 		}, "exactly one of prompt or promptFrom"),
 		Entry("file URL", func(r *switchyardv1alpha1.AgentTask) { r.Spec.Workspace.GitURL = "file:///etc" },
 			"gitURL"),
+		Entry("unknown permission mode", func(r *switchyardv1alpha1.AgentTask) {
+			r.Spec.Settings = &switchyardv1alpha1.RunSettings{PermissionMode: "skip"}
+		}, "permissionMode"),
 		Entry("bad budget", func(r *switchyardv1alpha1.AgentTask) {
 			r.Spec.Settings = &switchyardv1alpha1.RunSettings{MaxBudgetUSD: "lots"}
 		}, "maxBudgetUSD"),
