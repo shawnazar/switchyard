@@ -21,7 +21,7 @@ jobs:
       - run: mkdocs build --strict
       - name: No em dashes
         run: |
-          if grep -rn --exclude-dir=.git -P '\x{2014}' .; then
+          if grep -rn --exclude-dir=.git --exclude-dir=site --exclude-dir=.venv -P '\x{2014}' .; then
             echo "Em dashes found; use plain punctuation." >&2
             exit 1
           fi
