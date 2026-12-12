@@ -22,6 +22,15 @@ switchyard is an operator and Helm chart. You describe a coding task as a `CLIRu
 
 switchyard is a **job runner, not a model proxy**. It exposes no endpoint that answers prompts, does not intercept `ANTHROPIC_BASE_URL` or similar settings, and does not modify the CLIs. Each run is the official CLI doing what it would do on your laptop, inside a locked-down pod. See [ADR 0001](docs/adr/0001-job-runner-not-proxy.md).
 
+Non-goals:
+
+- **No model proxy.** Nothing answers prompts like an API.
+- **No web UI.** switchyard is driven through Kubernetes resources and tools you already use.
+- **No account sharing.** Logins are personal; switchyard never pools accounts across people or falls back onto someone else's login.
+- **No running CLIs outside Kubernetes.** Every run is a Kubernetes Job.
+
+**No phone-home.** switchyard sends no telemetry, usage data or crash reports anywhere. Traces, metrics and MLflow exports happen only when you configure an endpoint, and go only to that endpoint.
+
 ## How it works
 
 ```mermaid
@@ -51,6 +60,10 @@ If you already run your own queue, set `held: true` on a run and switchyard wait
 More detail in [docs/terms.md](docs/terms.md).
 
 **Disclaimer.** switchyard is not affiliated with or endorsed by Anthropic, OpenAI, Google or GitHub. Claude, Codex, Gemini, Copilot and other product names are trademarks of their owners and are used only to describe compatibility.
+
+## Support
+
+switchyard is a side project maintained on a best-effort basis. There is no promised response time for issues, questions or pull requests, except security reports (see [SECURITY.md](SECURITY.md)). Releases ship when they are ready. Questions go to [Discussions](https://github.com/shawnazar/switchyard/discussions). See [GOVERNANCE.md](GOVERNANCE.md#expectations).
 
 ## Contributing
 

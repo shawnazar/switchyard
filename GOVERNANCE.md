@@ -4,6 +4,14 @@
 
 switchyard has a single maintainer ([MAINTAINERS.md](MAINTAINERS.md)) who makes final decisions on design, scope and releases. Decisions are made in public: in issues, pull requests, Discussions and ADRs under `docs/adr/`.
 
+## Expectations
+
+- switchyard is a side project. Support is best effort.
+- No response time is promised for issues, questions, feature requests or pull requests. Security reports are the exception: see [SECURITY.md](SECURITY.md) for the first-response target.
+- Releases happen when they are ready, not on a schedule.
+- Before a release is called stable, the maintainer runs it on a real cluster with a sandbox runtime.
+- Features that only one deployment needs may be declined to keep the project small. Forks are welcome under the license.
+
 ## How decisions are made
 
 - Day-to-day changes: pull request review by a maintainer.
