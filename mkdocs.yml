@@ -1,0 +1,55 @@
+site_name: switchyard
+site_description: Run official AI coding CLIs as Kubernetes jobs on your own subscriptions, with quota-aware routing and fallback.
+site_url: https://shawnazar.github.io/switchyard/
+repo_url: https://github.com/shawnazar/switchyard
+repo_name: shawnazar/switchyard
+edit_uri: edit/main/docs/
+copyright: Copyright 2026 The switchyard Authors. Apache-2.0.
+
+theme:
+  name: material
+  features:
+    - content.code.copy
+    - content.action.edit
+    - navigation.sections
+    - search.suggest
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle: {icon: material/brightness-7, name: Switch to dark mode}
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle: {icon: material/brightness-4, name: Switch to light mode}
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.highlight
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+
+validation:
+  links:
+    absolute_links: relative_to_docs
+    anchors: warn
+    unrecognized_links: warn
+
+nav:
+  - Home: index.md
+  - Design: design.md
+  - API reference: api.md
+  - Integrations: integrations.md
+  - Terms of use: terms.md
+  - Roadmap: roadmap.md
+  - Decisions:
+      - "0001 Job runner, not a proxy": adr/0001-job-runner-not-proxy.md
+      - "0002 Build new, borrow from Kelos": adr/0002-build-new-borrow-from-kelos.md
+      - "0003 Controller never reads Secrets": adr/0003-controller-never-reads-secrets.md
+      - "0004 Held runs for external schedulers": adr/0004-held-runs-external-scheduler.md
+      - "0005 Sandbox required by default": adr/0005-sandbox-required-by-default.md

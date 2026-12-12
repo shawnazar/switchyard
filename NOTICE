@@ -1,0 +1,10 @@
+switchyard
+Copyright 2026 The switchyard Authors
+
+This product includes software developed by The switchyard Authors
+(https://github.com/shawnazar/switchyard).
+
+Third-party attributions are listed below as code is incorporated.
+Kelos (https://github.com/kelos-dev/kelos, Apache-2.0) has informed the
+design; no Kelos code is included yet. If any is copied, its copyright
+notice will be added here.

@@ -1,0 +1,159 @@
+# Design
+
+Status: draft. Nothing here is implemented yet. Decisions with lasting impact are recorded as [ADRs](adr/0001-job-runner-not-proxy.md); this page is the overall picture.
+
+## Goals
+
+- Run official AI coding CLIs (Claude Code, OpenAI Codex CLI, GitHub Copilot CLI, and Gemini CLI once its terms are reviewed) as Kubernetes Jobs, unmodified.
+- Use the user's own subscription logins or API keys.
+- Route each task to a CLI and login with quota left, and fall back when a CLI reports its usage limit.
+- Track cooldowns until each login's limit resets.
+- Keep credentials away from the controller: only job pods ever see a login.
+- Let an external scheduler keep the final say over when work starts.
+
+## Non-goals
+
+- **Not a model proxy.** No endpoint answers prompts. No `ANTHROPIC_BASE_URL` (or similar) interception. See [ADR 0001](adr/0001-job-runner-not-proxy.md).
+- No sharing or pooling of accounts across people.
+- No patched or wrapped CLIs beyond a thin entrypoint that captures output and maps the quota signal to an exit code.
+- No token accounting for billing purposes. Usage figures are reported as the CLI reports them.
+
+## Architecture
+
+```mermaid
+flowchart TB
+  subgraph tenant[Tenant namespace]
+    run[CLIRun]
+    job["Job: run-attempt"]
+  end
+  subgraph op[Operator namespace]
+    ctrl[Controller]
+    login[CLILogin]
+    sec[(Login Secret)]
+    lease[("Lease per login slot")]
+  end
+  route[CLIRoute, cluster-scoped]
+  run --> ctrl
+  route --> ctrl
+  login --> ctrl
+  ctrl --> lease
+  ctrl --> job
+  sec -. env secretKeyRef .-> job
+  job --> s3[(S3 sink)]
+```
+
+Where the login Secret lives relative to the job pod is an open question: `secretKeyRef` only works within the pod's own namespace. Options are listed under [Open questions](#open-questions).
+
+## Resources (v1alpha1)
+
+Full field sketch with YAML in the [API reference](api.md). Summary:
+
+- **CLIRun** (namespaced). One task. Either a `route` or an explicit `{cli, image, loginRef}` (pinned mode, no routing). Prompt inline or from a ConfigMap or Secret key. Workspace is a Git URL plus a full commit SHA. Settings: model, effort, maxTurns, timeoutSeconds, usageCap, allowedTools. Output to an S3 sink. `held` flag. Retry and fallback policy. The spec is immutable through CEL except `held`.
+- **CLIRoute** (cluster-scoped). Ordered candidates, each `{cli, image, loginSelector}`, plus an `allowedNamespaces` selector.
+- **CLILogin** (operator namespace; tenants cannot write it). One login of one person: `cli`, `secretRef` in the same namespace, `owner`, `maxConcurrent` (default 1). Status shows `cooldownUntil`, `activeRuns`, `lastQuotaEvent` and Ready / CoolingDown conditions.
+
+### CLIRun lifecycle
+
+| Condition | Meaning | Reasons when false |
+|---|---|---|
+| Admitted | Spec passed validation, the namespace may use the route, and a sandbox runtime is set (unless opted out) | `RouteNotAllowed`, `RouteNotFound`, `SandboxRequired` |
+| Scheduled | A login slot is held and the Job exists | `Held`, `NoLoginAvailable`, `CoolingDown` |
+| Running | The Job's pod is running | |
+| Succeeded | The CLI exited 0 and artifacts were uploaded | `QuotaExhausted`, `Failed`, `Timeout`, `AttemptsExhausted` |
+
+`status.phase` summarizes these (Pending, Held, Running, Succeeded, Failed). `status.attempts[]` records each try: `cli`, `login`, `jobName`, `result`, `reason`. `status.observedGeneration` follows the usual convention.
+
+## Routing and fallback
+
+1. Resolve candidates: the route's list in order, or the single pinned candidate.
+2. For each candidate, list matching CLILogins and skip any with `cooldownUntil` in the future or no free slot.
+3. Acquire a slot (below), write `status.leaseName`, then create the Job.
+4. On exit code 75 the entrypoint has written the reset time. The controller sets the login's `cooldownUntil`, records the attempt, frees the slot and moves to the next candidate.
+5. Any other failure follows the run's retry policy and does not trigger a cooldown.
+6. If every candidate is cooling down, the run stays Pending with `Scheduled=False, reason=CoolingDown` and is requeued at the earliest reset.
+
+Fallback never crosses owners: all logins in a route's candidates must have the same `owner`. Admission rejects routes that mix owners (see [Terms of use](terms.md)).
+
+## Concurrency: one Lease per login slot
+
+Each login has `maxConcurrent` slots, each backed by a `coordination.k8s.io/v1` Lease named `<login>-<i>` in the operator namespace.
+
+- **Acquire** by `Create`. `AlreadyExists` means the slot is busy; try the next index.
+- **holderIdentity** is the CLIRun UID.
+- **Stale takeover**: if the holder run no longer exists or the lease has expired, `Update` with a `resourceVersion` precondition. A conflict means another reconcile won; move on.
+- **Ordering**: write `status.leaseName` before creating the Job, so a crash between the two leaves a record the next reconcile can resume or release.
+- **Release**: delete the Lease when the attempt ends.
+
+## Jobs
+
+- Deterministic name `<run>-<attempt>`, so a retried reconcile finds the existing Job instead of creating a second one.
+- `restartPolicy: Never`, `backoffLimit: 0`; retries are attempts owned by the controller, not pod restarts.
+- `activeDeadlineSeconds` from `settings.timeoutSeconds`.
+- `podFailurePolicy` with `FailJob` on exit code 75, so a quota hit fails fast and is distinguishable from other failures.
+- `ttlSecondsAfterFinished` so finished Jobs do not pile up.
+- A **finalizer** on CLIRun deletes its Job and frees its Lease. Owner references cannot cross namespaces, so the Lease in the operator namespace needs explicit cleanup.
+
+### Entrypoint
+
+A small entrypoint wraps each CLI. It maps per-CLI environment variables, captures the raw stream (for example Claude Code's `stream-json`), writes the final result file, and maps each CLI's usage-limit message to exit code 75 with the reset time written to the termination message. It does not change prompts or responses. Patterns come from Kelos ([ADR 0002](adr/0002-build-new-borrow-from-kelos.md)).
+
+Codex subscription logins use an `auth.json` that needs periodic refresh. A separate CronJob refreshes it, so the controller still never reads the Secret.
+
+## Security
+
+### Job pods
+
+- Restricted Pod Security Standard: `runAsNonRoot`, `readOnlyRootFilesystem`, drop ALL capabilities, seccomp `RuntimeDefault`, no privilege escalation.
+- `automountServiceAccountToken: false`.
+- Sandbox runtime required by default ([ADR 0005](adr/0005-sandbox-required-by-default.md)). `sandbox.runtimeClassName` defaults to `gvisor`; Kata or any RuntimeClass works, overridable per route or run. With `sandbox.required: true` (default) a run without one gets `Admitted=False, reason=SandboxRequired`. `sandbox.required: false` is an explicit opt-out for kind and similar clusters; those runs get an `Unsandboxed` warning condition and Event.
+- Credentials only through `env` with `secretKeyRef`. No Secret volumes.
+- Images pinned by digest, supplied per route or per run.
+- Default-deny NetworkPolicy with an egress allowlist per CLI (provider API hosts, the Git host, the S3 endpoint, DNS).
+
+### Controller
+
+- No `get`, `list` or `watch` on Secrets ([ADR 0003](adr/0003-controller-never-reads-secrets.md)).
+- Roles over ClusterRoles where possible. No wildcards.
+- Metrics on `:8443` behind controller-runtime authentication and authorization.
+
+### Admission
+
+ValidatingAdmissionPolicy (CEL), no webhooks: spec immutability except `held`, full 40-character commit SHAs, digest-pinned images, single owner per route, tenants cannot create CLILogins.
+
+## External schedulers
+
+A caller that already has a queue (for example a token-aware governor) can keep control:
+
+- Create runs with `held: true`. switchyard never starts a held run. The scheduler flips `held` to false when it decides.
+- Read `CLILogin` status (`cooldownUntil`, `activeRuns`, `lastQuotaEvent`) to decide.
+- Use pinned mode to choose the exact CLI, image and login.
+
+See [ADR 0004](adr/0004-held-runs-external-scheduler.md).
+
+## Observability and integrations
+
+Details in [Integrations](integrations.md). In short:
+
+- OpenTelemetry: a span per CLIRun with child spans per attempt, W3C `traceparent` from a CLIRun annotation passed to the job as `TRACEPARENT`, metrics for runs, quota events, cooldowns, lease wait and duration, configurable OTLP endpoint. Claude Code's own OTel variables pass through when configured.
+- Prometheus: metrics on `:8443`, optional ServiceMonitor.
+- MLflow: optional exporter logging each run with params, metrics and artifacts.
+- Kubernetes Events on CLIRun for each attempt and fallback.
+- Works with Argo Workflows (wait on `Succeeded`), Kyverno or Gatekeeper, and External Secrets, Infisical or Sealed Secrets as the source of login Secrets.
+
+## Stack
+
+| Area | Choice |
+|---|---|
+| Scaffolding | kubebuilder v4.16, `go/v4` layout |
+| Runtime | controller-runtime v0.25, Go 1.24 or newer |
+| API linting | kube-api-linter |
+| Admission | ValidatingAdmissionPolicy |
+| Tests | envtest (unit and integration), Chainsaw (declarative e2e), kind |
+| Packaging | Helm chart |
+
+## Open questions
+
+1. **API group.** We should not claim a domain we do not own. Options: a domain the owner registers (for example `switchyard.dev` if available), or `switchyard.shawnazar.github.io`. `x-k8s.io` is reserved for Kubernetes SIG projects. Examples use the placeholder `switchyard.example` until this is settled.
+2. **Secret placement.** `secretKeyRef` is namespace-local, but CLILogins and their Secrets live in the operator namespace. Options: run Jobs in the operator namespace (simplest, tenant sees results through status and S3), or have an external tool such as the Infisical or External Secrets operator place a copy in the tenant namespace. The controller must not copy it.
+3. **Gemini CLI.** Google's terms restrict third-party use of its OAuth. Support is pending a terms review; API keys may be the only acceptable path.
+4. **Usage reporting.** Each CLI reports usage differently. The common shape of `status.usage` is not settled.

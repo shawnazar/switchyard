@@ -1,0 +1,152 @@
+# API reference (sketch)
+
+Status: draft for v1alpha1. Field names may change before the first release.
+
+!!! warning "Placeholder API group"
+    The examples use `switchyard.example`, which is a placeholder. The real API group is an [open question](design.md#open-questions). Do not apply these manifests to a cluster.
+
+## CLIRun
+
+Namespaced. One coding task. The spec is immutable after creation except `held`, enforced by CEL.
+
+### Routed run
+
+```yaml
+apiVersion: switchyard.example/v1alpha1
+kind: CLIRun
+metadata:
+  name: fix-flaky-test
+  namespace: team-a
+spec:
+  route: default-coding        # a CLIRoute
+  prompt: |
+    Fix the flaky test in pkg/cache and explain the cause.
+  # or: promptFrom: {configMapKeyRef: {name: prompts, key: fix-flaky}}
+  workspace:
+    gitURL: https://github.com/example/app.git
+    commit: 3f2a9c1e5b7d4a6f8e0c2b4d6a8f0e2c4b6d8a0f   # full 40-char SHA
+  settings:
+    model: ""                  # empty means the CLI's default
+    effort: medium
+    maxTurns: 40
+    timeoutSeconds: 3600
+    usageCap: ""               # CLI-specific cap, passed through when supported
+    allowedTools: [Read, Edit, Bash]
+  output:
+    s3:
+      endpoint: https://s3.example.internal
+      bucket: switchyard-runs
+      prefix: team-a/
+      credentials:
+        accessKeyID: {secretKeyRef: {name: s3-creds, key: access-key-id}}
+        secretAccessKey: {secretKeyRef: {name: s3-creds, key: secret-access-key}}
+  held: false
+  sandbox:
+    runtimeClassName: gvisor   # optional override of the route or chart default
+  fallback:
+    maxAttempts: 3             # across candidates
+    retryOnFailure: false      # retry non-quota failures on the same candidate
+```
+
+### Pinned run (no routing)
+
+```yaml
+spec:
+  cli: claude-code
+  image: ghcr.io/example/claude-code@sha256:0000000000000000000000000000000000000000000000000000000000000000
+  loginRef: alice-claude-max   # a CLILogin
+  prompt: Summarize open TODOs.
+  workspace: {gitURL: https://github.com/example/app.git, commit: 3f2a9c1e5b7d4a6f8e0c2b4d6a8f0e2c4b6d8a0f}
+```
+
+`route` and `{cli, image, loginRef}` are mutually exclusive.
+
+### Status
+
+```yaml
+status:
+  observedGeneration: 1
+  phase: Running               # Pending | Held | Running | Succeeded | Failed
+  leaseName: alice-claude-max-0
+  attempts:
+    - cli: codex
+      login: alice-codex-plus
+      jobName: fix-flaky-test-1
+      result: QuotaExhausted
+      reason: "usage limit, resets 2026-12-11T18:00:00Z"
+    - cli: claude-code
+      login: alice-claude-max
+      jobName: fix-flaky-test-2
+      result: Running
+  artifacts:
+    result: s3://switchyard-runs/team-a/fix-flaky-test/2/result.md
+    stream: s3://switchyard-runs/team-a/fix-flaky-test/2/stream.jsonl
+  usage:
+    inputTokens: 0
+    outputTokens: 0
+    turns: 0
+  conditions:
+    - {type: Admitted, status: "True", reason: Admitted}
+    - {type: Scheduled, status: "True", reason: LeaseAcquired}
+    - {type: Running, status: "True", reason: PodRunning}
+    - {type: Succeeded, status: Unknown, reason: InProgress}
+```
+
+`Admitted=False` reasons: `RouteNotFound`, `RouteNotAllowed`, `SandboxRequired`. `Scheduled=False` reasons: `Held`, `NoLoginAvailable`, `CoolingDown`. A run started without a sandbox (chart opt-out `sandbox.required: false`) also carries a warning condition `Unsandboxed`.
+
+## CLIRoute
+
+Cluster-scoped. Ordered candidates. All logins matched by a route must have the same `owner`.
+
+```yaml
+apiVersion: switchyard.example/v1alpha1
+kind: CLIRoute
+metadata:
+  name: default-coding
+spec:
+  allowedNamespaces:
+    matchLabels:
+      switchyard.example/tenant: alice
+  candidates:                  # tried in this order
+    - cli: claude-code
+      image: ghcr.io/example/claude-code@sha256:0000000000000000000000000000000000000000000000000000000000000000
+      loginSelector: {matchLabels: {owner: alice, cli: claude-code}}
+    - cli: codex
+      image: ghcr.io/example/codex@sha256:0000000000000000000000000000000000000000000000000000000000000000
+      loginSelector: {matchLabels: {owner: alice, cli: codex}}
+    - cli: copilot
+      image: ghcr.io/example/copilot@sha256:0000000000000000000000000000000000000000000000000000000000000000
+      loginSelector: {matchLabels: {owner: alice, cli: copilot}}
+```
+
+## CLILogin
+
+Lives in the operator namespace. Tenants cannot create or edit it. One login belongs to one person.
+
+```yaml
+apiVersion: switchyard.example/v1alpha1
+kind: CLILogin
+metadata:
+  name: alice-claude-max
+  namespace: switchyard-system
+  labels: {owner: alice, cli: claude-code}
+spec:
+  cli: claude-code
+  owner: alice                 # a single person; never a shared account
+  secretRef:
+    name: alice-claude-max     # same namespace
+    key: token
+  maxConcurrent: 1
+status:
+  activeRuns: 1
+  cooldownUntil: null          # set from the reset time on a quota hit
+  lastQuotaEvent:
+    time: "2026-12-11T12:03:00Z"
+    run: team-a/fix-flaky-test
+    resetsAt: "2026-12-11T17:00:00Z"
+  conditions:
+    - {type: Ready, status: "True", reason: SecretPresent}
+    - {type: CoolingDown, status: "False", reason: QuotaAvailable}
+```
+
+`Ready` reflects whether the referenced Secret exists, which the controller learns from job pod outcomes and metadata only. It never reads Secret data ([ADR 0003](adr/0003-controller-never-reads-secrets.md)).

@@ -1,0 +1,48 @@
+# Contributing to switchyard
+
+Thanks for your interest. switchyard is in the design phase, so the most useful contributions right now are comments on the [design](docs/design.md), the [API sketch](docs/api.md) and the [open questions](docs/design.md#open-questions).
+
+## Ground rules
+
+- Follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+- Report security problems privately, see [SECURITY.md](SECURITY.md).
+- Read [docs/terms.md](docs/terms.md). Contributions that help share or pool accounts across people, or that turn switchyard into a model proxy, will not be accepted.
+
+## Workflow
+
+1. Open or find an issue describing the problem or idea. For questions and early ideas, use [Discussions](https://github.com/shawnazar/switchyard/discussions).
+2. One issue, one branch, one pull request.
+3. Update docs in the same pull request as the change.
+4. A maintainer reviews. CI must pass.
+
+## Commits
+
+- **DCO sign-off is required** on every commit. Sign off with `git commit -s`, which adds `Signed-off-by: Your Name <you@example.com>`. By signing off you certify the [Developer Certificate of Origin](https://developercertificate.org/). You may use your GitHub noreply address.
+- Use [Conventional Commits](https://www.conventionalcommits.org/): `feat:`, `fix:`, `docs:`, `chore:`, `refactor:`, `test:`, `ci:`. The pull request title follows the same format.
+
+## Proposing design changes
+
+Changes to the API, security model or project contract need an Architecture Decision Record:
+
+1. Copy the format of an existing file in [docs/adr](docs/adr) to the next number.
+2. Fill in Context, Decision and Consequences. Set status to Proposed.
+3. Open a pull request. It stays open for at least 7 days for comment (see [GOVERNANCE.md](GOVERNANCE.md)).
+4. On merge the status becomes Accepted. An ADR that replaces another marks the old one Superseded.
+
+## Style
+
+- Plain, concise English. No em dashes.
+- Pin every version. GitHub Actions use full commit SHAs with a version comment.
+- API examples use the placeholder group `switchyard.example`.
+
+## Development setup
+
+Docs:
+
+```sh
+python3 -m venv .venv && . .venv/bin/activate
+pip install -r docs/requirements.txt
+mkdocs serve        # or: mkdocs build --strict
+```
+
+Go development setup (kubebuilder, envtest, kind, Chainsaw) will be documented once code exists.

@@ -1,0 +1,40 @@
+name: Bug report
+description: Something does not work as documented.
+labels: [bug, triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Security problems: do not file here. Use [private reporting](https://github.com/shawnazar/switchyard/security/advisories/new).
+        Never paste tokens, auth files or Secret contents.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you saw, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: How to reproduce
+      description: Manifests (with credentials removed), commands, and steps.
+    validations:
+      required: true
+  - type: textarea
+    id: status
+    attributes:
+      label: CLIRun status and events
+      description: Output of `kubectl get clirun <name> -o yaml` (status section) and `kubectl describe clirun <name>`.
+      render: yaml
+  - type: input
+    id: version
+    attributes:
+      label: switchyard version or commit
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Kubernetes version, distribution and sandbox runtime
+      placeholder: e.g. k3s v1.34, gVisor

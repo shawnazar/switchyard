@@ -1,0 +1,29 @@
+name: Feature request
+description: Suggest a change or addition.
+labels: [enhancement, triage]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What are you trying to do, and what gets in the way?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: What you would like to happen. Changes to the API or security model will need an ADR (see CONTRIBUTING.md).
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: checkboxes
+    id: terms
+    attributes:
+      label: Responsible use
+      options:
+        - label: This does not involve sharing or pooling accounts across people, or turning switchyard into a model proxy (see docs/terms.md).
+          required: true
