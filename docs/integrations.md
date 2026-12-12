@@ -1,6 +1,6 @@
 # Integrations
 
-Status: design. None of this is implemented yet. Examples use the placeholder API group `switchyard.example`.
+Status: design. None of this is implemented yet.
 
 ## Sandbox runtimes
 
@@ -72,7 +72,7 @@ A step that creates a CLIRun and waits for it:
     successCondition: status.phase == Succeeded
     failureCondition: status.phase == Failed
     manifest: |
-      apiVersion: switchyard.example/v1alpha1
+      apiVersion: switchyard.shawnazar.me/v1alpha1
       kind: CLIRun
       metadata:
         generateName: wf-agent-

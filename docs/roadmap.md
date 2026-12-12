@@ -5,7 +5,7 @@ No dates. Each milestone ends with a tagged release and updated docs. v0.1 is de
 ## 0. Design (now)
 
 - Design, API sketch, ADRs, governance. This site.
-- Settle the [open questions](design.md#open-questions): API group, usage shape.
+- Settle the remaining [open questions](design.md#open-questions): usage shape.
 - Repository hardening before any code: GitHub-hosted runners only, secret scanning with push protection, gitleaks, read-only workflow permissions, rulesets, CODEOWNERS on sensitive paths.
 
 ## 1. v0.1.0: pinned Claude Code runs

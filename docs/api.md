@@ -2,8 +2,8 @@
 
 Status: draft for v1alpha1. Field names may change before the first release.
 
-!!! warning "Placeholder API group"
-    The examples use `switchyard.example`, which is a placeholder. The real API group is an [open question](design.md#open-questions). Do not apply these manifests to a cluster.
+!!! warning "Not implemented yet"
+    The API group is `switchyard.shawnazar.me` ([ADR 0009](adr/0009-api-group.md)). Nothing here is implemented yet, so these manifests do not apply to a cluster.
 
 ## CLIRun
 
@@ -12,7 +12,7 @@ Namespaced. One coding task. The spec is immutable after creation except `held`,
 ### Routed run
 
 ```yaml
-apiVersion: switchyard.example/v1alpha1
+apiVersion: switchyard.shawnazar.me/v1alpha1
 kind: CLIRun
 metadata:
   name: fix-flaky-test
@@ -108,24 +108,24 @@ status:
 Cluster-scoped. Ordered candidates. All logins matched by a route must have the same `owner`.
 
 ```yaml
-apiVersion: switchyard.example/v1alpha1
+apiVersion: switchyard.shawnazar.me/v1alpha1
 kind: CLIRoute
 metadata:
   name: default-coding
 spec:
   allowedNamespaces:
     matchLabels:
-      switchyard.example/tenant: alice
+      switchyard.shawnazar.me/tenant: alice
   candidates:                  # tried in this order
     - cli: claude-code
       image: ghcr.io/example/claude-code@sha256:0000000000000000000000000000000000000000000000000000000000000000
-      loginSelector: {matchLabels: {switchyard.example/owner: alice, switchyard.example/cli: claude-code}}
+      loginSelector: {matchLabels: {switchyard.shawnazar.me/owner: alice, switchyard.shawnazar.me/cli: claude-code}}
     - cli: codex
       image: ghcr.io/example/codex@sha256:0000000000000000000000000000000000000000000000000000000000000000
-      loginSelector: {matchLabels: {switchyard.example/owner: alice, switchyard.example/cli: codex}}
+      loginSelector: {matchLabels: {switchyard.shawnazar.me/owner: alice, switchyard.shawnazar.me/cli: codex}}
     - cli: copilot
       image: ghcr.io/example/copilot@sha256:0000000000000000000000000000000000000000000000000000000000000000
-      loginSelector: {matchLabels: {switchyard.example/owner: alice, switchyard.example/cli: copilot}}
+      loginSelector: {matchLabels: {switchyard.shawnazar.me/owner: alice, switchyard.shawnazar.me/cli: copilot}}
 ```
 
 ## CLILogin
@@ -133,12 +133,12 @@ spec:
 Lives in the operator namespace. Tenants cannot create or edit it. One login belongs to one person, and a person has at most one login per CLI: the name must be `<owner>-<cli>`, `owner` and `cli` cannot change, and the owner and CLI labels must match the spec ([ADR 0007](adr/0007-one-login-per-owner-and-cli.md)).
 
 ```yaml
-apiVersion: switchyard.example/v1alpha1
+apiVersion: switchyard.shawnazar.me/v1alpha1
 kind: CLILogin
 metadata:
   name: alice-claude-code     # must be <owner>-<cli>
   namespace: switchyard-system
-  labels: {switchyard.example/owner: alice, switchyard.example/cli: claude-code}  # must match spec
+  labels: {switchyard.shawnazar.me/owner: alice, switchyard.shawnazar.me/cli: claude-code}  # must match spec
 spec:
   cli: claude-code
   owner: alice                 # a single person; never a shared account
@@ -147,7 +147,7 @@ spec:
     key: token
   allowedNamespaces:           # namespaces whose runs may use this login
     matchLabels:
-      switchyard.example/owner: alice
+      switchyard.shawnazar.me/owner: alice
   allowedImages:               # optional: registry prefixes or digests the token may be injected into
     - ghcr.io/example/
   maxConcurrent: 1

@@ -165,6 +165,5 @@ Details in [Integrations](integrations.md). In short:
 
 ## Open questions
 
-1. **API group.** We should not claim a domain we do not own. Options: a domain the owner registers (for example `switchyard.dev` if available), or `switchyard.shawnazar.github.io`. `x-k8s.io` is reserved for Kubernetes SIG projects. Examples use the placeholder `switchyard.example` until this is settled.
-2. **Gemini CLI.** Google's terms restrict third-party use of its OAuth. Support is pending a terms review; API keys may be the only acceptable path.
-3. **Usage reporting.** Each CLI reports usage differently. The common shape of `status.usage` is not settled.
+1. **Gemini CLI.** Google's terms restrict third-party use of its OAuth. Support is pending a terms review; API keys may be the only acceptable path.
+2. **Usage reporting.** Each CLI reports usage differently. The common shape of `status.usage` is not settled.

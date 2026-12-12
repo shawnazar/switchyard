@@ -33,7 +33,7 @@ Changes to the API, security model or project contract need an Architecture Deci
 
 - Plain, concise English. No em dashes.
 - Pin every version. GitHub Actions use full commit SHAs with a version comment.
-- API examples use the placeholder group `switchyard.example`.
+- The API group is `switchyard.shawnazar.me`; examples use it, with placeholder names and hosts such as `example.com`.
 
 ## Development setup
 

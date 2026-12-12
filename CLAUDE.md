@@ -19,7 +19,7 @@ Kubernetes operator and Helm chart that runs official AI coding CLIs as hardened
 - Update docs in the same PR as the behavior change.
 - Pin every version. GitHub Actions pinned to full commit SHAs with a `# vX.Y.Z` comment. Images by digest.
 - No em dashes in any file. Plain, concise English.
-- API examples use the placeholder group `switchyard.example` until the real group is chosen.
+- API group `switchyard.shawnazar.me` (ADR 0009). Project labels, annotations and finalizers use the same prefix.
 
 ## Testing
 
