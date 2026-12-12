@@ -71,16 +71,19 @@ status:
   observedGeneration: 1
   phase: Running               # Pending | Held | Running | Succeeded | Failed
   leaseName: alice-claude-code-0
-  attempts:
-    - cli: codex
-      login: alice-codex
+  jobName: fix-flaky-test-1
+  attempts:                    # one per try, oldest first; at most retries + 1
+    - number: 0
+      account: alice-claude-code
+      jobName: fix-flaky-test-0
+      result: Failed
+      message: "cli exited 1 (Error)"
+      startTime: "2026-12-11T12:00:00Z"
+      completionTime: "2026-12-11T12:04:00Z"
+    - number: 1
+      account: alice-claude-code
       jobName: fix-flaky-test-1
-      result: QuotaExhausted
-      reason: "usage limit, resets 2026-12-11T18:00:00Z"
-    - cli: claude-code
-      login: alice-claude-code
-      jobName: fix-flaky-test-2
-      result: Running
+      startTime: "2026-12-11T12:04:01Z"   # no result yet: this attempt is running
   result: ""                   # Succeeded | QuotaExhausted | Failed | Timeout | LoginSecretMissing | CommitMismatch | PatchTooLarge
   artifacts:                   # <prefix>/<namespace>/<run>-<uid>/<attempt>/
     result: s3://switchyard-runs/team-a/team-a/fix-flaky-test-6f1c2b9a/2/result.json
@@ -97,12 +100,14 @@ status:
     costUSD: "0"               # an estimate as reported by the CLI; on a subscription it is not money spent
   conditions:
     - {type: Admitted, status: "True", reason: Admitted}
-    - {type: Scheduled, status: "True", reason: LeaseAcquired}
+    - {type: Scheduled, status: "True", reason: Scheduled}
     - {type: Running, status: "True", reason: PodRunning}
     - {type: Succeeded, status: Unknown, reason: InProgress}
 ```
 
-`Admitted=False` reasons: `RouteNotFound`, `RouteNotAllowed`, `AccountNotAllowed`, `SandboxRequired`. `Scheduled=False` reasons: `Held`, `NoLoginAvailable`, `CoolingDown`. A run started without a sandbox (chart opt-out `sandbox.required: false`) also carries a warning condition `Unsandboxed`.
+`Admitted=False` reasons: `AccountNotFound`, `AccountNotAllowed` (wrong CLI, namespace not selected, or image not on `allowedImages`), `SandboxRequired`, `RuntimeClassNotAllowed`, `ImageNotPinned`, `UnsupportedCLI`; with routes (v0.2) also `RouteNotFound` and `RouteNotAllowed`. A task that is not admitted stays Pending and is checked again when its account, the namespace's labels or a slot change. `Scheduled=False` reasons: `Held`, `NoLoginAvailable`, `CoolingDown`, `Retrying`. `Succeeded=False` carries the result as its reason, or `AttemptsExhausted` after retries. A run started without a sandbox (chart opt-out `sandbox.required: false`) also carries a warning condition `Unsandboxed`.
+
+`held` matters only before an attempt starts: setting it on a running task does not stop the attempt. Each attempt emits an `AttemptStarted` Event and one named after its result, such as `AttemptQuotaExhausted`.
 
 ## AgentRoute
 
@@ -149,7 +154,7 @@ spec:
   allowedNamespaces:           # namespaces whose runs may use this login
     matchLabels:
       switchyard.shawnazar.me/owner: alice
-  allowedImages:               # optional: registry prefixes or digests the token may be injected into
+  allowedImages:               # optional: prefixes ending in "/" or full image references the token may be injected into
     - ghcr.io/example/
   maxConcurrent: 1
 status:
@@ -159,9 +164,11 @@ status:
     time: "2026-12-11T12:03:00Z"
     run: team-a/fix-flaky-test
     resetsAt: "2026-12-11T17:00:00Z"
+  meters:                      # last reported by any task on this account, by kind
+    - {kind: five_hour, utilization: "1", resetsAt: "2026-12-11T17:00:00Z"}
   conditions:
-    - {type: Ready, status: "True", reason: LastAttemptStarted}
-    - {type: CoolingDown, status: "False", reason: QuotaAvailable}
+    - {type: Ready, status: "True", reason: LastAttemptOK}
+    - {type: CoolingDown, status: "False", reason: NoCooldown}
 ```
 
-The login Secret lives in each namespace that uses the login, placed there by a secret manager ([ADR 0006](adr/0006-jobs-run-in-the-run-namespace.md)). The controller never reads it, not even its metadata ([ADR 0003](adr/0003-controller-never-reads-secrets.md)). `Ready` reflects recent attempt outcomes: when the kubelet cannot resolve the `secretKeyRef`, the pod reports `CreateContainerConfigError`, the attempt fails with `LoginSecretMissing`, and `Ready` turns False with that reason.
+The login Secret lives in each namespace that uses the login, placed there by a secret manager ([ADR 0006](adr/0006-jobs-run-in-the-run-namespace.md)). The controller never reads it, not even its metadata ([ADR 0003](adr/0003-controller-never-reads-secrets.md)). A usage limit sets `cooldownUntil` to the reported reset time, or `--default-cooldown` (1 hour) when the CLI gives none. It is capped at 8 days, so a bad report cannot lock an account for longer. `CoolingDown` is True until then. `Ready` reflects recent attempt outcomes: when the kubelet cannot resolve the `secretKeyRef`, the pod reports `CreateContainerConfigError`, the attempt fails with `LoginSecretMissing`, and `Ready` turns False with that reason.

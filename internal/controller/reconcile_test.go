@@ -31,16 +31,6 @@ import (
 var _ = Describe("Reconcilers", func() {
 	ctx := context.Background()
 
-	It("reconcile an AgentTask without error", func() {
-		run := validTask("reconcile-run")
-		Expect(k8sClient.Create(ctx, run)).To(Succeed())
-		DeferCleanup(func() { Expect(k8sClient.Delete(ctx, run)).To(Succeed()) })
-
-		r := &AgentTaskReconciler{Client: k8sClient, Scheme: k8sClient.Scheme()}
-		_, err := r.Reconcile(ctx, reconcile.Request{NamespacedName: types.NamespacedName{Name: run.Name, Namespace: run.Namespace}})
-		Expect(err).NotTo(HaveOccurred())
-	})
-
 	It("publishes activeRuns on an AgentAccount", func() {
 		account := validAccount("grace")
 		account.Spec.MaxConcurrent = 2

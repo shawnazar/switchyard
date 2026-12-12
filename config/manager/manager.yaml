@@ -63,6 +63,10 @@ spec:
         args:
           - --leader-elect
           - --health-probe-bind-address=:8081
+          # Pin both by digest. The Helm chart sets them; until a real digest is
+          # set here, every task is refused with ImageNotPinned.
+          - --clone-image=ghcr.io/shawnazar/switchyard-clone@sha256:REPLACE_ME
+          - --uploader-image=ghcr.io/shawnazar/switchyard-uploader@sha256:REPLACE_ME
         env:
         - name: POD_NAMESPACE
           valueFrom:

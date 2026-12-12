@@ -345,6 +345,12 @@ type AgentTaskStatus struct {
 	// +kubebuilder:validation:MaxLength=253
 	JobName string `json:"jobName,omitempty"`
 
+	// attempts records each try, oldest first. The last one is current while it has no result.
+	// +optional
+	// +listType=atomic
+	// +kubebuilder:validation:MaxItems=4
+	Attempts []Attempt `json:"attempts,omitempty"`
+
 	// startTime is when the first attempt started.
 	// +optional
 	StartTime *metav1.Time `json:"startTime,omitempty"`
@@ -364,6 +370,45 @@ type AgentTaskStatus struct {
 	// usage is as the CLI reported it.
 	// +optional
 	Usage Usage `json:"usage,omitzero"`
+}
+
+// Attempt is one try of a task: one slot, one Job.
+type Attempt struct {
+	// number counts attempts from 0. It is part of the Job name and the artifact prefix.
+	// +required
+	// +kubebuilder:validation:Minimum=0
+	// +kubebuilder:validation:Maximum=3
+	Number *int32 `json:"number,omitempty"`
+
+	// account is the AgentAccount the attempt used.
+	// +required
+	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=253
+	Account string `json:"account,omitempty"`
+
+	// jobName is the attempt's Job.
+	// +required
+	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=63
+	JobName string `json:"jobName,omitempty"`
+
+	// result is how the attempt ended. Empty while it runs.
+	// +optional
+	Result RunResult `json:"result,omitempty"`
+
+	// message explains the result.
+	// +optional
+	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=1024
+	Message string `json:"message,omitempty"`
+
+	// startTime is when the attempt's Job was created.
+	// +optional
+	StartTime *metav1.Time `json:"startTime,omitempty"`
+
+	// completionTime is when the attempt's result was recorded.
+	// +optional
+	CompletionTime *metav1.Time `json:"completionTime,omitempty"`
 }
 
 // Artifacts are S3 URIs.

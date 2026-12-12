@@ -130,3 +130,32 @@ Any S3-compatible store works: AWS S3, MinIO, SeaweedFS. The run's `output.s3` g
 ## Cost and usage
 
 Where a CLI emits machine-readable output (Claude Code `stream-json`, Codex JSON events), the entrypoint parses token counts and cost from it and writes a summary the controller copies to `status.usage`. CLIs that report nothing leave the fields empty. Figures are as reported by the CLI, not billing data.
+
+## External schedulers
+
+A scheduler that decides when work starts creates AgentTasks with `held: true` and releases each by patching `held` to false ([ADR 0004](adr/0004-held-runs-external-scheduler.md)). switchyard admits and validates held tasks but never starts them; a released task still waits for a free slot and for its account's cooldown. To decide what to release, read `AgentAccount.status`: `activeRuns`, `cooldownUntil`, `lastQuotaEvent`, `meters` and the `CoolingDown` and `Ready` conditions.
+
+RBAC cannot limit a patch to one field, but CEL makes every spec field except `held` immutable, so `patch` on AgentTasks lets a scheduler change only `held`. A minimal role, bound in each namespace the scheduler releases tasks in:
+
+```yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: agenttask-scheduler
+  namespace: team-a
+rules:
+  - apiGroups: [switchyard.shawnazar.me]
+    resources: [agenttasks]
+    verbs: [get, list, watch, patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: agentaccount-reader
+rules:
+  - apiGroups: [switchyard.shawnazar.me]
+    resources: [agentaccounts]
+    verbs: [get, list, watch]
+```
+
+Bind `agentaccount-reader` with a RoleBinding in the operator namespace, where AgentAccounts live. Add `create` to the first Role if the scheduler also creates the tasks.

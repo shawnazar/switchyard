@@ -56,12 +56,14 @@ Full field sketch with YAML in the [API reference](api.md). Summary:
 
 | Condition | Meaning | Reasons when false |
 |---|---|---|
-| Admitted | Spec passed validation, the namespace may use the route and the login, and a sandbox runtime is set (unless opted out) | `RouteNotAllowed`, `RouteNotFound`, `AccountNotAllowed`, `SandboxRequired` |
-| Scheduled | A login slot is held and the Job exists | `Held`, `NoLoginAvailable`, `CoolingDown` |
+| Admitted | Spec passed validation, the namespace may use the route and the login, and a sandbox runtime is set (unless opted out) | `RouteNotAllowed`, `RouteNotFound`, `AccountNotFound`, `AccountNotAllowed`, `SandboxRequired`, `RuntimeClassNotAllowed`, `ImageNotPinned`, `UnsupportedCLI` |
+| Scheduled | A login slot is held and the Job exists | `Held`, `NoLoginAvailable`, `CoolingDown`, `Retrying` |
 | Running | The Job's pod is running | |
 | Succeeded | The CLI exited 0 and artifacts were uploaded | `QuotaExhausted`, `Failed`, `Timeout`, `AttemptsExhausted` |
 
-`status.phase` summarizes these (Pending, Held, Running, Succeeded, Failed). `status.attempts[]` records each try: `cli`, `login`, `jobName`, `result`, `reason`. `status.observedGeneration` follows the usual convention.
+`status.phase` summarizes these (Pending, Held, Running, Succeeded, Failed). `status.attempts[]` records each try: `number`, `account`, `jobName`, `result`, `message` and times; the last one is current while it has no result. `status.observedGeneration` follows the usual convention.
+
+How an attempt's result is decided: the exit codes are authoritative, because the entrypoint sets them after the agent's processes are gone. Clone exit 3 is `CommitMismatch`. CLI exit 0 is `Succeeded`, 75 `QuotaExhausted`, 124 `Timeout`; any other exit is `Failed`, or `PatchTooLarge` when the report says so. A Job that hits its deadline with no CLI exit is `Timeout`. The CLI's termination report adds usage, meters and a message but cannot turn a failure into a success or a quota hit, since the agent ran in that container. Artifact URIs come from the uploader's report and are kept only if they are under the attempt's own prefix. A pod stuck on `CreateContainerConfigError` ends the attempt at once and deletes its Job: `LoginSecretMissing` when it is the CLI container. A recorded attempt whose Job was never created gets it created; a Job that existed and disappeared ends the attempt as `Failed`, so work never runs twice by surprise.
 
 ## Routing and fallback
 

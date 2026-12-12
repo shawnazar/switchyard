@@ -20,13 +20,19 @@ import (
 	"crypto/tls"
 	"flag"
 	"os"
+	"strings"
+	"time"
 
 	// Import all Kubernetes client auth plugins (e.g. Azure, GCP, OIDC, etc.)
 	// to ensure that exec-entrypoint and run can make use of them.
 	_ "k8s.io/client-go/plugin/pkg/client/auth"
 
+	batchv1 "k8s.io/api/batch/v1"
 	coordinationv1 "k8s.io/api/coordination/v1"
+	corev1 "k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/labels"
 	"k8s.io/apimachinery/pkg/runtime"
+	"k8s.io/apimachinery/pkg/selection"
 	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
 	clientgoscheme "k8s.io/client-go/kubernetes/scheme"
 	ctrl "sigs.k8s.io/controller-runtime"
@@ -40,6 +46,7 @@ import (
 
 	switchyardv1alpha1 "github.com/shawnazar/switchyard/api/v1alpha1"
 	"github.com/shawnazar/switchyard/internal/controller"
+	"github.com/shawnazar/switchyard/internal/job"
 	"github.com/shawnazar/switchyard/internal/slots"
 	// +kubebuilder:scaffold:imports
 )
@@ -64,6 +71,8 @@ func main() {
 	var webhookPort int
 	var enableLeaderElection bool
 	var probeAddr string
+	var jobCfg job.Config
+	var defaultCooldown time.Duration
 	var secureMetrics bool
 	var enableHTTP2 bool
 	var operatorNamespace string
@@ -87,6 +96,25 @@ func main() {
 	flag.StringVar(&metricsCertKey, "metrics-cert-key", "tls.key", "The name of the metrics server key file.")
 	flag.StringVar(&operatorNamespace, "operator-namespace", os.Getenv("POD_NAMESPACE"),
 		"Namespace of AgentAccounts and slot Leases. Defaults to $POD_NAMESPACE.")
+	flag.StringVar(&jobCfg.CloneImage, "clone-image", "", "Clone init container image, pinned by digest. Required.")
+	flag.StringVar(&jobCfg.UploaderImage, "uploader-image", "", "Uploader sidecar image, pinned by digest. Required.")
+	flag.BoolVar(&jobCfg.Sandbox.Required, "sandbox-required", true,
+		"Refuse tasks that would run without a sandbox RuntimeClass (ADR 0005). "+
+			"Set false only on clusters without one, such as kind.")
+	flag.StringVar(&jobCfg.Sandbox.DefaultRuntimeClass, "sandbox-runtime-class", "gvisor",
+		"RuntimeClass for tasks that name none. Empty for none.")
+	flag.Func("allowed-runtime-classes",
+		"Comma-separated RuntimeClasses tasks may request. Empty allows only the default.",
+		func(s string) error {
+			for c := range strings.SplitSeq(s, ",") {
+				if c = strings.TrimSpace(c); c != "" {
+					jobCfg.Sandbox.AllowedRuntimeClasses = append(jobCfg.Sandbox.AllowedRuntimeClasses, c)
+				}
+			}
+			return nil
+		})
+	flag.DurationVar(&defaultCooldown, "default-cooldown", time.Hour,
+		"How long an account cools down after a usage limit with no reported reset time.")
 	flag.BoolVar(&enableHTTP2, "enable-http2", false,
 		"If set, HTTP/2 will be enabled for the metrics and webhook servers")
 	opts := zap.Options{
@@ -169,12 +197,28 @@ func main() {
 		setupLog.Error(nil, "Set --operator-namespace or POD_NAMESPACE")
 		os.Exit(1)
 	}
+	if jobCfg.CloneImage == "" || jobCfg.UploaderImage == "" {
+		setupLog.Error(nil, "Set --clone-image and --uploader-image")
+		os.Exit(1)
+	}
+	if !jobCfg.Sandbox.Required {
+		setupLog.Info("Sandbox not required: tasks may run without a sandbox RuntimeClass and are marked Unsandboxed")
+	}
+	// Cache only switchyard's own Jobs and pods, not every one in the cluster.
+	managed, err := labels.NewRequirement(job.TaskUIDLabel, selection.Exists, nil)
+	if err != nil {
+		setupLog.Error(err, "Building the label selector")
+		os.Exit(1)
+	}
+	managedOnly := labels.NewSelector().Add(*managed)
 
 	mgr, err := ctrl.NewManager(ctrl.GetConfigOrDie(), ctrl.Options{
 		Scheme: scheme,
 		// Slot Leases live only in the operator namespace; RBAC for them is a namespaced Role.
 		Cache: cache.Options{ByObject: map[client.Object]cache.ByObject{
 			&coordinationv1.Lease{}: {Namespaces: map[string]cache.Config{operatorNamespace: {}}},
+			&batchv1.Job{}:          {Label: managedOnly},
+			&corev1.Pod{}:           {Label: managedOnly},
 		}},
 		Metrics:                metricsServerOptions,
 		WebhookServer:          webhookServer,
@@ -198,9 +242,14 @@ func main() {
 		os.Exit(1)
 	}
 
+	taskSlots := &slots.Slots{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), Namespace: operatorNamespace}
 	if err := (&controller.AgentTaskReconciler{
-		Client: mgr.GetClient(),
-		Scheme: mgr.GetScheme(),
+		Client:          mgr.GetClient(),
+		Scheme:          mgr.GetScheme(),
+		Slots:           taskSlots,
+		Job:             jobCfg,
+		Recorder:        mgr.GetEventRecorder("switchyard"),
+		DefaultCooldown: defaultCooldown,
 	}).SetupWithManager(mgr); err != nil {
 		setupLog.Error(err, "Failed to create controller", "controller", "agenttask")
 		os.Exit(1)
@@ -208,7 +257,7 @@ func main() {
 	if err := (&controller.AgentAccountReconciler{
 		Client: mgr.GetClient(),
 		Scheme: mgr.GetScheme(),
-		Slots:  &slots.Slots{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), Namespace: operatorNamespace},
+		Slots:  taskSlots,
 	}).SetupWithManager(mgr); err != nil {
 		setupLog.Error(err, "Failed to create controller", "controller", "agentaccount")
 		os.Exit(1)

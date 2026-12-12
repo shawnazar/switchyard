@@ -23,6 +23,7 @@ import (
 )
 
 const (
+	ownerLabel = "switchyard.shawnazar.me/owner"
 	testCommit = "3f2a9c1e5b7d4a6f8e0c2b4d6a8f0e2c4b6d8a0f"
 	testImage  = "registry.example.com/cli@sha256:0000000000000000000000000000000000000000000000000000000000000000"
 )
@@ -56,7 +57,7 @@ func validAccount(owner string) *switchyardv1alpha1.AgentAccount {
 				Key:  "token",
 			},
 			AllowedNamespaces: &metav1.LabelSelector{
-				MatchLabels: map[string]string{"switchyard.shawnazar.me/owner": owner},
+				MatchLabels: map[string]string{ownerLabel: owner},
 			},
 		},
 	}

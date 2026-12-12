@@ -18,11 +18,14 @@ package controller
 
 import (
 	"context"
+	"time"
 
 	coordinationv1 "k8s.io/api/coordination/v1"
+	"k8s.io/apimachinery/pkg/api/equality"
+	"k8s.io/apimachinery/pkg/api/meta"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/types"
-	"k8s.io/utils/ptr"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/builder"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -35,11 +38,14 @@ import (
 )
 
 // AgentAccountReconciler publishes AgentAccount state for external schedulers:
-// for now status.activeRuns, the number of held slots. Cooldowns land in #31.
+// status.activeRuns (held slots) and the CoolingDown condition. The task
+// reconciler writes cooldownUntil, lastQuotaEvent, meters and Ready.
 type AgentAccountReconciler struct {
 	client.Client
 	Scheme *runtime.Scheme
 	Slots  *slots.Slots
+	// Now is the clock; nil uses time.Now.
+	Now func() time.Time
 }
 
 // +kubebuilder:rbac:groups=switchyard.shawnazar.me,resources=agentaccounts,verbs=get;list;watch;update;patch
@@ -47,7 +53,8 @@ type AgentAccountReconciler struct {
 // +kubebuilder:rbac:groups=switchyard.shawnazar.me,resources=agentaccounts/finalizers,verbs=update
 // +kubebuilder:rbac:groups=coordination.k8s.io,namespace=system,resources=leases,verbs=get;list;watch;create;update;delete
 
-// Reconcile sets status.activeRuns from the account's slot Leases.
+// Reconcile sets status.activeRuns from the account's slot Leases and the
+// CoolingDown condition from cooldownUntil, and requeues for the cooldown's end.
 // The controller never gets, lists or watches Secrets (ADR 0003).
 func (r *AgentAccountReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
 	account := &switchyardv1alpha1.AgentAccount{}
@@ -58,14 +65,28 @@ func (r *AgentAccountReconciler) Reconcile(ctx context.Context, req ctrl.Request
 	if err != nil {
 		return ctrl.Result{}, err
 	}
-	if ptr.Deref(account.Status.ActiveRuns, -1) == active &&
-		ptr.Deref(account.Status.ObservedGeneration, -1) == account.Generation {
-		return ctrl.Result{}, nil
+	now := time.Now()
+	if r.Now != nil {
+		now = r.Now()
 	}
-	base := account.DeepCopy()
+	var res ctrl.Result
+	cooling := metav1.Condition{Type: CondCoolingDown, Status: metav1.ConditionFalse, Reason: ReasonNoCooldown,
+		ObservedGeneration: account.Generation}
+	if until := account.Status.CooldownUntil; until != nil && until.After(now) {
+		cooling.Status, cooling.Reason = metav1.ConditionTrue, ReasonUsageLimit
+		cooling.Message = "usage limit reached; resets at " + until.UTC().Format(time.RFC3339)
+		res.RequeueAfter = until.Sub(now) + time.Second
+	}
+	before := account.Status.DeepCopy()
 	account.Status.ActiveRuns = &active
 	account.Status.ObservedGeneration = &account.Generation
-	return ctrl.Result{}, r.Status().Patch(ctx, account, client.MergeFrom(base))
+	meta.SetStatusCondition(&account.Status.Conditions, cooling)
+	if equality.Semantic.DeepEqual(before, &account.Status) {
+		return res, nil
+	}
+	// Update, not a merge patch: the task reconciler writes other status fields,
+	// and the resourceVersion check keeps either from overwriting the other.
+	return res, r.Status().Update(ctx, account)
 }
 
 // SetupWithManager sets up the controller with the Manager.
