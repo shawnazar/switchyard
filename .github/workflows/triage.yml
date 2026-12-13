@@ -18,7 +18,7 @@ jobs:
   label-area:
     name: label area
     if: github.event_name == 'issues'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       issues: write # add an area label
     env:
@@ -49,7 +49,7 @@ jobs:
   stale-questions:
     name: stale questions
     if: github.event_name != 'issues'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       issues: write # label and close stale question issues
     steps:
@@ -70,7 +70,7 @@ jobs:
   lock-closed:
     name: lock old closed threads
     if: github.event_name != 'issues'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       issues: write # lock closed issues
       pull-requests: write # lock closed pull requests
