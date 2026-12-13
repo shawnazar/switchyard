@@ -1,6 +1,6 @@
 # switchyard
 
-Kubernetes operator and Helm chart that runs official AI coding CLIs as hardened Jobs on the user's own logins, routes each task to a CLI with quota left, and falls back on usage limits. Pre-alpha: kubebuilder skeleton and v1alpha1 types (`AgentTask`, `AgentAccount`) exist; reconcilers are empty.
+Kubernetes operator and Helm chart that runs official AI coding CLIs as hardened Jobs on the user's own logins, routes each task to a CLI with quota left, and falls back on usage limits. Pre-alpha, working toward v0.1: Claude Code in pinned mode, with the task and account reconcilers, Job builder, runner images, admission policies and Helm chart in place.
 
 ## Contract (do not break)
 
@@ -33,4 +33,5 @@ Kubernetes operator and Helm chart that runs official AI coding CLIs as hardened
 
 - `docs/design.md`: architecture, routing, Leases, Jobs, security.
 - `docs/api.md`: CRD sketch. `docs/integrations.md`: sandbox, OTel, MLflow, Argo, policy, secrets, S3.
-- `docs/adr/`: decisions. `docs/roadmap.md`: milestones.
+- `docs/adr/`: decisions. `docs/roadmap.md`: milestones. `docs/install.md`: the chart.
+- `charts/switchyard`: Helm chart. Its CRD and policy templates are generated from `config/` by `hack/sync-chart.sh` (run by `make manifests`); its README by `make helm-docs`. CI runs `ct lint` and `ct install` on kind.

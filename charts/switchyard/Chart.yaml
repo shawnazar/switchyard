@@ -1,0 +1,20 @@
+apiVersion: v2
+name: switchyard
+description: Runs official AI coding CLIs as hardened Kubernetes Jobs on your own logins.
+type: application
+# The chart version and the app version move together until v1.
+version: 0.1.0
+appVersion: "0.1.0"
+kubeVersion: ">=1.30.0-0"
+home: https://github.com/shawnazar/switchyard
+sources:
+  - https://github.com/shawnazar/switchyard
+annotations:
+  artifacthub.io/license: Apache-2.0
+keywords:
+  - operator
+  - coding-agent
+  - jobs
+maintainers:
+  - name: shawnazar
+    url: https://github.com/shawnazar

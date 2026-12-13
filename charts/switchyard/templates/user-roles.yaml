@@ -1,0 +1,46 @@
+{{- $fullname := include "switchyard.fullname" . }}
+{{- if .Values.rbac.aggregateToDefaultRoles }}
+---
+# Namespace users with the built-in edit or admin role can create and release tasks.
+# A task still runs only on an account whose allowedNamespaces selects its namespace.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ $fullname }}-agenttask-editor
+  labels:
+    {{- include "switchyard.labels" . | nindent 4 }}
+    rbac.authorization.k8s.io/aggregate-to-edit: "true"
+    rbac.authorization.k8s.io/aggregate-to-admin: "true"
+rules:
+  - apiGroups: ["switchyard.shawnazar.me"]
+    resources: ["agenttasks"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["switchyard.shawnazar.me"]
+    resources: ["agenttasks/status"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ $fullname }}-agenttask-viewer
+  labels:
+    {{- include "switchyard.labels" . | nindent 4 }}
+    rbac.authorization.k8s.io/aggregate-to-view: "true"
+rules:
+  - apiGroups: ["switchyard.shawnazar.me"]
+    resources: ["agenttasks", "agenttasks/status"]
+    verbs: ["get", "list", "watch"]
+{{- end }}
+---
+# Not bound by the chart. Bind it in the operator namespace for a scheduler or a
+# dashboard that reads account state. It cannot change accounts.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ $fullname }}-agentaccount-reader
+  labels:
+    {{- include "switchyard.labels" . | nindent 4 }}
+rules:
+  - apiGroups: ["switchyard.shawnazar.me"]
+    resources: ["agentaccounts", "agentaccounts/status"]
+    verbs: ["get", "list", "watch"]

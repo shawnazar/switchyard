@@ -76,6 +76,7 @@ func main() {
 	var secureMetrics bool
 	var enableHTTP2 bool
 	var operatorNamespace string
+	var watchNamespaces []string
 	var tlsOpts []func(*tls.Config)
 	flag.StringVar(&metricsAddr, "metrics-bind-address", "0", "The address the metrics endpoint binds to. "+
 		"Use :8443 for HTTPS or :8080 for HTTP, or leave as 0 to disable the metrics service.")
@@ -109,6 +110,17 @@ func main() {
 			for c := range strings.SplitSeq(s, ",") {
 				if c = strings.TrimSpace(c); c != "" {
 					jobCfg.Sandbox.AllowedRuntimeClasses = append(jobCfg.Sandbox.AllowedRuntimeClasses, c)
+				}
+			}
+			return nil
+		})
+	flag.Func("watch-namespaces",
+		"Comma-separated namespaces whose AgentTasks the controller runs. Empty means all namespaces. "+
+			"Set it when RBAC for Jobs and pods is granted per namespace.",
+		func(s string) error {
+			for ns := range strings.SplitSeq(s, ",") {
+				if ns = strings.TrimSpace(ns); ns != "" {
+					watchNamespaces = append(watchNamespaces, ns)
 				}
 			}
 			return nil
@@ -212,14 +224,27 @@ func main() {
 	}
 	managedOnly := labels.NewSelector().Add(*managed)
 
+	// AgentAccounts and slot Leases live only in the operator namespace; RBAC for them
+	// can be a namespaced Role. Tasks, Jobs and pods are watched in watchNamespaces, or
+	// in all namespaces when it is empty.
+	operatorOnly := map[string]cache.Config{operatorNamespace: {}}
+	cacheOpts := cache.Options{ByObject: map[client.Object]cache.ByObject{
+		&switchyardv1alpha1.AgentAccount{}: {Namespaces: operatorOnly},
+		&coordinationv1.Lease{}:            {Namespaces: operatorOnly},
+		&batchv1.Job{}:                     {Label: managedOnly},
+		&corev1.Pod{}:                      {Label: managedOnly},
+	}}
+	if len(watchNamespaces) > 0 {
+		cacheOpts.DefaultNamespaces = map[string]cache.Config{}
+		for _, ns := range watchNamespaces {
+			cacheOpts.DefaultNamespaces[ns] = cache.Config{}
+		}
+		setupLog.Info("Watching AgentTasks only in some namespaces", "namespaces", watchNamespaces)
+	}
+
 	mgr, err := ctrl.NewManager(ctrl.GetConfigOrDie(), ctrl.Options{
-		Scheme: scheme,
-		// Slot Leases live only in the operator namespace; RBAC for them is a namespaced Role.
-		Cache: cache.Options{ByObject: map[client.Object]cache.ByObject{
-			&coordinationv1.Lease{}: {Namespaces: map[string]cache.Config{operatorNamespace: {}}},
-			&batchv1.Job{}:          {Label: managedOnly},
-			&corev1.Pod{}:           {Label: managedOnly},
-		}},
+		Scheme:                 scheme,
+		Cache:                  cacheOpts,
 		Metrics:                metricsServerOptions,
 		WebhookServer:          webhookServer,
 		HealthProbeBindAddress: probeAddr,
@@ -248,6 +273,7 @@ func main() {
 		Scheme:          mgr.GetScheme(),
 		Slots:           taskSlots,
 		Job:             jobCfg,
+		WatchNamespaces: watchNamespaces,
 		Recorder:        mgr.GetEventRecorder("switchyard"),
 		DefaultCooldown: defaultCooldown,
 	}).SetupWithManager(mgr); err != nil {

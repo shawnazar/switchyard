@@ -1,0 +1,103 @@
+# -- Controller replicas. Leader election keeps one active.
+replicaCount: 1
+
+image:
+  # -- Controller image repository.
+  repository: ghcr.io/shawnazar/switchyard
+  # -- Controller image tag. Defaults to the chart appVersion. Ignored when `digest` is set.
+  tag: ""
+  # -- Controller image digest (`sha256:...`). Preferred over a tag.
+  digest: ""
+  # -- Image pull policy.
+  pullPolicy: IfNotPresent
+
+# Images the controller puts in every task's Job. Both must be pinned by digest:
+# release builds set them; a task is refused while they are empty.
+jobImages:
+  clone:
+    # -- Clone init container image repository.
+    repository: ghcr.io/shawnazar/switchyard-clone
+    # -- Clone image digest (`sha256:...`). Required.
+    digest: ""
+  uploader:
+    # -- Uploader sidecar image repository.
+    repository: ghcr.io/shawnazar/switchyard-uploader
+    # -- Uploader image digest (`sha256:...`). Required.
+    digest: ""
+
+# -- Pull secrets for the controller pod.
+imagePullSecrets: []
+
+crds:
+  # -- Install the CRDs with the chart.
+  enabled: true
+  # -- Keep the CRDs, and with them every AgentTask and AgentAccount, when the chart is uninstalled.
+  keep: true
+
+admissionPolicies:
+  # -- Install the ValidatingAdmissionPolicies (account labels and namespace, Job credentials).
+  enabled: true
+
+# -- Namespaces whose AgentTasks the controller runs. Empty means every namespace, with a
+# ClusterRoleBinding for Jobs and pods. When set, the controller watches only these
+# namespaces and gets a RoleBinding in each, so it has no Job or pod access anywhere else.
+tenantNamespaces: []
+
+rbac:
+  # -- Aggregate AgentTask roles into the built-in edit, admin and view ClusterRoles, so
+  # namespace users can create, release and read tasks.
+  aggregateToDefaultRoles: true
+
+sandbox:
+  # -- Refuse tasks that would run without a sandbox RuntimeClass. Set false only on clusters
+  # without one, such as kind; tasks then carry an Unsandboxed condition.
+  required: true
+  # -- RuntimeClass for tasks that name none. Empty for none.
+  runtimeClassName: gvisor
+  # -- Other RuntimeClasses tasks may request.
+  allowedRuntimeClasses: []
+
+# -- How long an account cools down after a usage limit with no reported reset time.
+defaultCooldown: 1h
+
+# -- Log level: debug, info or error.
+logLevel: info
+
+leaderElection:
+  # -- Use leader election, so a second replica can take over.
+  enabled: true
+
+serviceAccount:
+  # -- Annotations for the controller ServiceAccount.
+  annotations: {}
+
+metrics:
+  # -- Serve metrics on :8443 behind Kubernetes authentication and authorization.
+  enabled: true
+  serviceMonitor:
+    # -- Create a Prometheus Operator ServiceMonitor.
+    enabled: false
+    # -- Scrape interval.
+    interval: 30s
+    # -- Extra labels, for example the label your Prometheus selects on.
+    labels: {}
+
+# -- Controller resources.
+resources:
+  limits:
+    cpu: 500m
+    memory: 256Mi
+  requests:
+    cpu: 10m
+    memory: 64Mi
+
+# -- Extra pod annotations.
+podAnnotations: {}
+# -- Extra pod labels.
+podLabels: {}
+# -- Node selector.
+nodeSelector: {}
+# -- Tolerations.
+tolerations: []
+# -- Affinity.
+affinity: {}

@@ -43,6 +43,7 @@ validation:
 nav:
   - Home: index.md
   - Design: design.md
+  - Install: install.md
   - API reference: api.md
   - API stability: api-stability.md
   - Integrations: integrations.md

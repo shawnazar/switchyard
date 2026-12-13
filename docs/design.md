@@ -141,7 +141,7 @@ See the [threat model](threat-model.md) for who is trusted with what and what an
 ### Controller
 
 - No `get`, `list` or `watch` on Secrets ([ADR 0003](adr/0003-controller-never-reads-secrets.md)).
-- Roles over ClusterRoles where possible. No wildcards.
+- Roles over ClusterRoles where possible. No wildcards. AgentAccounts and Leases are reached through a Role in the operator namespace; Jobs and pods cluster-wide, or only in the chart's `tenantNamespaces` ([Install](install.md#tenant-namespaces)).
 - Metrics on `:8443` behind controller-runtime authentication and authorization.
 
 ### Admission

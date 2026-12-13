@@ -1,0 +1,47 @@
+name: Chart
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  chart:
+    name: chart
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: v4.3.3
+      - uses: helm/chart-testing-action@720270857a28afd41e2426521a7801db09e9b510 # v2.9.0
+        with:
+          version: v3.15.0
+      - name: Chart README and generated templates are up to date
+        run: |
+          make helm-docs
+          hack/sync-chart.sh
+          git diff --exit-code
+      - name: ct lint
+        run: ct lint --config ct.yaml --all
+      - uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
+        with:
+          version: v0.33.0
+          node_image: kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
+      - name: Build the controller image and load it into kind
+        run: |
+          docker build -t switchyard:ci .
+          kind load docker-image switchyard:ci --name chart-testing
+          # ci/tenant-values.yaml grants Job access only here.
+          kubectl create namespace team-a
+      - name: ct install
+        run: ct install --config ct.yaml --all

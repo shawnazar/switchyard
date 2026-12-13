@@ -1,0 +1,8 @@
+# chart-testing configuration for `ct lint` and `ct install`.
+chart-dirs:
+  - charts
+target-branch: main
+# Chart and app versions move together and are set at release time.
+check-version-increment: false
+validate-maintainers: false
+helm-extra-args: --timeout 5m

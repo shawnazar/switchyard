@@ -1,0 +1,13 @@
+switchyard {{ .Chart.AppVersion }} is installed in {{ .Release.Namespace }}.
+
+AgentAccounts go in {{ .Release.Namespace }}, named <owner>-<cli>. The login Secret each one
+names is placed in the allowed namespaces by your secret manager; switchyard never reads it.
+{{- if not .Values.sandbox.required }}
+
+WARNING: sandbox.required is false. Tasks may run without a sandbox RuntimeClass and are
+marked Unsandboxed.
+{{- end }}
+{{- if .Values.tenantNamespaces }}
+
+Tasks run only in: {{ join ", " .Values.tenantNamespaces }}
+{{- end }}

@@ -1,0 +1,14 @@
+# ct install on kind. The controller image is built in CI and loaded into kind.
+# The Job image digests are placeholders: no task runs during the install test.
+image:
+  repository: switchyard
+  tag: ci
+  pullPolicy: Never
+jobImages:
+  clone:
+    digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+  uploader:
+    digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+sandbox:
+  required: false
+  runtimeClassName: ""

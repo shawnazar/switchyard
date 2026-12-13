@@ -1,0 +1,25 @@
+# switchyard
+
+{{ template "chart.versionBadge" . }}{{ template "chart.typeBadge" . }}{{ template "chart.appVersionBadge" . }}
+
+{{ template "chart.description" . }}
+
+## Install
+
+```sh
+helm install switchyard oci://ghcr.io/shawnazar/charts/switchyard \
+  --namespace switchyard-system --create-namespace \
+  --set jobImages.clone.digest=sha256:REPLACE_ME \
+  --set jobImages.uploader.digest=sha256:REPLACE_ME
+```
+
+Release builds set both Job image digests, so they are only needed for a build from source.
+
+- **Sandbox.** Tasks are refused unless they run under a sandbox RuntimeClass (`gvisor` by default). On a cluster without one, such as kind, set `sandbox.required=false` and `sandbox.runtimeClassName=""`; tasks then carry an `Unsandboxed` condition.
+- **Secrets.** The controller has no Secret verbs. Place each login Secret in the namespaces its AgentAccount allows with a secret manager (External Secrets, the Infisical operator or Sealed Secrets).
+- **Tenant namespaces.** By default the controller can create Jobs in every namespace. Set `tenantNamespaces` to grant that only in a list of namespaces; the controller then watches only those.
+- **CRDs.** Installed from the chart and kept on uninstall (`crds.keep`), so uninstalling never deletes tasks or accounts. Remove them by hand when you mean to.
+
+{{ template "chart.requirementsSection" . }}
+
+{{ template "chart.valuesSection" . }}

@@ -20,6 +20,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -100,6 +101,8 @@ type AgentTaskReconciler struct {
 	MaxCooldown time.Duration
 	// Now is the clock; nil uses time.Now.
 	Now func() time.Time
+	// WatchNamespaces are the namespaces whose tasks this controller runs. Empty means all.
+	WatchNamespaces []string
 }
 
 // +kubebuilder:rbac:groups=switchyard.shawnazar.me,resources=agenttasks,verbs=get;list;watch;update;patch
@@ -494,6 +497,10 @@ func (r *AgentTaskReconciler) tasksForAccount(ctx context.Context, account strin
 }
 
 func (r *AgentTaskReconciler) tasksInNamespace(ctx context.Context, o client.Object) []reconcile.Request {
+	// Namespaces are watched cluster-wide; tasks only in WatchNamespaces.
+	if len(r.WatchNamespaces) > 0 && !slices.Contains(r.WatchNamespaces, o.GetName()) {
+		return nil
+	}
 	tasks := &switchyardv1alpha1.AgentTaskList{}
 	if err := r.List(ctx, tasks, client.InNamespace(o.GetName())); err != nil {
 		logf.FromContext(ctx).Error(err, "Listing tasks in namespace", "namespace", o.GetName())
