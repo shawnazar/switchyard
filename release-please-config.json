@@ -1,0 +1,17 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "release-type": "simple",
+  "include-component-in-tag": false,
+  "skip-github-release": true,
+  "bump-minor-pre-major": true,
+  "packages": {
+    ".": {
+      "package-name": "switchyard",
+      "changelog-path": "CHANGELOG.md",
+      "extra-files": [
+        {"type": "yaml", "path": "charts/switchyard/Chart.yaml", "jsonpath": "$.version"},
+        {"type": "yaml", "path": "charts/switchyard/Chart.yaml", "jsonpath": "$.appVersion"}
+      ]
+    }
+  }
+}

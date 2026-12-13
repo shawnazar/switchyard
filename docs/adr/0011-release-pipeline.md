@@ -24,4 +24,4 @@ switchyard ships container images and a chart, not downloadable binaries. Its im
 - No signing keys or registry tokens exist outside a run: signing is keyless and the registry login uses the job's `GITHUB_TOKEN`.
 - Users verify a release with `cosign verify` and `gh attestation verify` against the digests listed on the GitHub release ([Releasing](../releasing.md)).
 - SLSA build level 3 would need the build to run in a reusable workflow isolated from the calling one; this pipeline aims at level 2 provenance and can move the build into a reusable workflow later.
-- A changelog file and automated version bumps wait for release-please and the setting it needs.
+- Update, 2026-12-12: the setting is on, and release-please now keeps a release PR with `CHANGELOG.md` and the chart versions (#104). It still never tags or publishes.

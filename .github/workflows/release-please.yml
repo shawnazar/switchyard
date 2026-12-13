@@ -1,0 +1,25 @@
+name: Release PR
+
+# Keeps one open pull request with CHANGELOG.md and the chart's version and
+# appVersion for the next release. It never tags or publishes: after the PR is
+# merged, a maintainer tags that commit and release.yml does the rest (ADR 0011).
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  release-pr:
+    name: release-please
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: googleapis/release-please-action@668c1de704f17c706ec89857d41bc761a4835d9a # v5.0.2
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json

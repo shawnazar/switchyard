@@ -50,7 +50,7 @@ Copy this into the release issue.
 
 The release workflow (`.github/workflows/release.yml`, [ADR 0011](adr/0011-release-pipeline.md)) does the work; the maintainer only tags and approves.
 
-1. Merge everything for the release to `main` and check the criteria above.
+1. Merge everything for the release to `main` and check the criteria above. Then merge the open **release PR** that release-please keeps up to date (`.github/workflows/release-please.yml`): it sets `CHANGELOG.md` and the chart's `version` and `appVersion`. A pull request opened by Actions does not start CI on its own, so close and reopen it (or push to it) to run the checks before merging. For a pre-release, tag before merging the release PR.
 2. Tag the commit on `main`, for example `git tag -s v0.1.0-rc.1 && git push origin v0.1.0-rc.1`. Only maintainers can create `v*` tags.
 3. Approve the run in the `release` environment. The job builds every image for `linux/amd64` and `linux/arm64`, pushes them to `ghcr.io/shawnazar`, signs them with cosign keyless signing, attaches SBOM and provenance, pins the digests into the chart, pushes the chart to `oci://ghcr.io/shawnazar/charts/switchyard`, signs it, verifies everything it published, and creates the GitHub release with the list of digests. A tag with a `-` is a pre-release.
 
