@@ -130,7 +130,8 @@ func (r *AgentTaskReconciler) Reconcile(ctx context.Context, req ctrl.Request) (
 		return ctrl.Result{}, r.Update(ctx, task)
 	}
 	before := task.Status.DeepCopy()
-	res, err := r.step(ctx, task)
+	var events []func()
+	res, err := r.step(context.WithValue(ctx, deferredEventsKey{}, &events), task)
 	if err != nil {
 		return ctrl.Result{}, err
 	}
@@ -141,7 +142,22 @@ func (r *AgentTaskReconciler) Reconcile(ctx context.Context, req ctrl.Request) (
 			return ctrl.Result{}, err
 		}
 	}
+	for _, send := range events {
+		send()
+	}
 	return res, nil
+}
+
+type deferredEventsKey struct{}
+
+// deferEvent queues send until Reconcile has written the task's status, or
+// runs it now when there is no queue.
+func deferEvent(ctx context.Context, send func()) {
+	if q, ok := ctx.Value(deferredEventsKey{}).(*[]func()); ok {
+		*q = append(*q, send)
+		return
+	}
+	send()
 }
 
 func (r *AgentTaskReconciler) step(ctx context.Context, task *switchyardv1alpha1.AgentTask) (ctrl.Result, error) {
@@ -353,7 +369,12 @@ func (r *AgentTaskReconciler) finish(
 	if o.result != switchyardv1alpha1.RunResultSucceeded {
 		eventType = corev1.EventTypeWarning
 	}
-	r.event(task, eventType, "Attempt"+string(o.result), "Finish", "attempt %d: %s", ptrDeref32(cur.Number), oneLine(cur.Message, string(o.result)))
+	// Sent only after the status write succeeds: if it conflicts, the next
+	// reconcile finishes the attempt again and would repeat the Event.
+	deferEvent(ctx, func() {
+		r.event(task, eventType, "Attempt"+string(o.result), "Finish", "attempt %d: %s",
+			ptrDeref32(cur.Number), oneLine(cur.Message, string(o.result)))
+	})
 
 	retries := 0
 	if s := task.Spec.Settings; s != nil && s.Retries != nil {

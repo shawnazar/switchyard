@@ -107,7 +107,7 @@ status:
 
 `Admitted=False` reasons: `AccountNotFound`, `AccountNotAllowed` (wrong CLI, namespace not selected, or image not on `allowedImages`), `SandboxRequired`, `RuntimeClassNotAllowed`, `ImageNotPinned`, `UnsupportedCLI`; with routes (v0.2) also `RouteNotFound` and `RouteNotAllowed`. A task that is not admitted stays Pending and is checked again when its account, the namespace's labels or a slot change. `Scheduled=False` reasons: `Held`, `NoLoginAvailable`, `CoolingDown`, `Retrying`. `Succeeded=False` carries the result as its reason, or `AttemptsExhausted` after retries. A run started without a sandbox (chart opt-out `sandbox.required: false`) also carries a warning condition `Unsandboxed`.
 
-`held` matters only before an attempt starts: setting it on a running task does not stop the attempt. Each attempt emits an `AttemptStarted` Event and one named after its result, such as `AttemptQuotaExhausted`.
+`held` matters only before an attempt starts: setting it on a running task does not stop the attempt. Each attempt emits an `AttemptStarted` Event and one named after its result, such as `AttemptQuotaExhausted`, sent once and only after the result is in the task's status.
 
 ## AgentRoute
 
