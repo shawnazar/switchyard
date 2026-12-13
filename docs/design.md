@@ -146,7 +146,15 @@ See the [threat model](threat-model.md) for who is trusted with what and what an
 
 ### Admission
 
-ValidatingAdmissionPolicy (CEL), no webhooks: spec immutability except `held`, full 40-character commit SHAs, digest-pinned images, single owner per route, tenants cannot create AgentAccounts.
+CEL only, no webhooks. CRD validation covers each object on its own: spec immutability except `held`, full 40-character commit SHAs, digest-pinned images, and AgentAccount names `<owner>-<cli>`. ValidatingAdmissionPolicies in `config/policy` cover what CRD validation cannot see:
+
+| Policy | Refuses |
+|---|---|
+| `account-labels` | An AgentAccount whose owner or CLI label differs from its spec ([ADR 0007](adr/0007-one-login-per-owner-and-cli.md)). |
+| `account-namespace` | An AgentAccount outside the operator namespace. The binding names the namespace (`switchyard-system` in `config/default`). |
+| `job-credentials` | A Job labelled `app.kubernetes.io/managed-by: switchyard` that uses `envFrom`, mounts a Secret (also through a projected volume), or sets a variable that changes the provider or billing (`ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, `ANTHROPIC_BASE_URL`, `ANTHROPIC_PROFILE`, `AWS_BEARER_TOKEN_BEDROCK`, `ANTHROPIC_VERTEX_PROJECT_ID`, `ANTHROPIC_FOUNDRY_*`, `CLAUDE_CODE_USE_*`). |
+
+AgentTasks have no environment field, so a task cannot ask for a variable at all; `job-credentials` catches a controller bug that would add one, not a compromised controller, which could leave the label off. RBAC keeps tenants from creating AgentAccounts. The single-owner rule for routes arrives with routes in v0.2. Checks that need a lookup (the account exists, the namespace and image are allowed) are done by the controller and reported as `Admitted=False`.
 
 ## External schedulers
 

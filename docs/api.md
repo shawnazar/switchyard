@@ -136,7 +136,7 @@ spec:
 
 ## AgentAccount
 
-Lives in the operator namespace. Tenants cannot create or edit it. One login belongs to one person, and a person has at most one login per CLI: the name must be `<owner>-<cli>`, `owner` and `cli` cannot change, and the owner and CLI labels must match the spec ([ADR 0007](adr/0007-one-login-per-owner-and-cli.md)).
+Lives in the operator namespace. Tenants cannot create or edit it. One login belongs to one person, and a person has at most one login per CLI: the name must be `<owner>-<cli>`, `owner` and `cli` cannot change, and the owner and CLI labels, when set, must match the spec. Admission refuses an AgentAccount outside the operator namespace ([ADR 0007](adr/0007-one-login-per-owner-and-cli.md)).
 
 ```yaml
 apiVersion: switchyard.shawnazar.me/v1alpha1

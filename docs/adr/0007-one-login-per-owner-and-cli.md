@@ -19,7 +19,7 @@ Make uniqueness follow from object names, which the API server already keeps uni
 
 - A `CLILogin`'s name must equal `<spec.owner>-<spec.cli>`. CEL validation on the CRD rejects any other name.
 - `spec.owner` and `spec.cli` are immutable (CEL transition rule).
-- The labels routes select on (`switchyard.shawnazar.me/owner`, `switchyard.shawnazar.me/cli`) must equal the spec fields, also enforced by CEL, so a selector cannot match a login under a false owner or CLI.
+- The labels routes select on (`switchyard.shawnazar.me/owner`, `switchyard.shawnazar.me/cli`) must equal the spec fields when present, enforced by a ValidatingAdmissionPolicy (CEL; CRD validation cannot read labels), so a selector cannot match a login under a false owner or CLI.
 - `spec.owner` is a DNS label and `spec.cli` is an enum, so the name is always valid and unambiguous.
 
 Because all `CLILogin`s live in the operator namespace ([ADR 0006](0006-jobs-run-in-the-run-namespace.md)), a second login for the same owner and CLI fails with `AlreadyExists`.

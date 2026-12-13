@@ -1,0 +1,4 @@
+resources:
+- account-labels.yaml
+- account-namespace.yaml
+- job-credentials.yaml

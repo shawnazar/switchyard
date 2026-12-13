@@ -1,0 +1,33 @@
+# AgentAccounts live only in the operator namespace (ADR 0006). The controller ignores
+# accounts anywhere else; this policy refuses them so the mistake is visible at once.
+# The namespace below is the operator namespace: change it if you install elsewhere.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: account-namespace
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["switchyard.shawnazar.me"]
+        apiVersions: ["*"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["agentaccounts"]
+  validations:
+    - expression: "false"
+      message: "AgentAccounts must be created in the operator namespace"
+      reason: Forbidden
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: account-namespace
+spec:
+  policyName: account-namespace
+  validationActions: ["Deny"]
+  matchResources:
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: NotIn
+          values: ["switchyard-system"]
