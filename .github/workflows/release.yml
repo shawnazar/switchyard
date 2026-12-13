@@ -1,0 +1,181 @@
+name: Release
+
+# A maintainer pushes a v* tag (the release-tags ruleset lets only maintainers
+# create one). The release job waits for approval in the `release` environment,
+# then builds, signs, attests and publishes. On pull requests that touch the
+# build, a dry run builds every image for both architectures and packages the
+# chart, with no credentials.
+
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths:
+      - Dockerfile
+      - .github/workflows/release.yml
+      - hack/set-chart-digests.py
+      - charts/**
+
+permissions:
+  contents: read
+
+env:
+  REGISTRY: ghcr.io/shawnazar
+  PLATFORMS: linux/amd64,linux/arm64
+
+jobs:
+  dry-run:
+    name: release dry run
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: v4.3.3
+      - name: Build every image for every platform
+        run: |
+          for t in manager clone uploader entrypoint fakecli; do
+            docker buildx build --target "$t" --platform "$PLATFORMS" --sbom=true --provenance=mode=max .
+          done
+      - name: Package the chart with pinned digests
+        run: |
+          d="sha256:$(printf '0%.0s' $(seq 64))"
+          python3 hack/set-chart-digests.py charts/switchyard/values.yaml manager="$d" clone="$d" uploader="$d"
+          helm package charts/switchyard --version 0.0.0-dryrun --app-version 0.0.0-dryrun -d dist
+          helm template t dist/switchyard-0.0.0-dryrun.tgz >/dev/null
+
+  release:
+    name: release
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    environment: release
+    permissions:
+      contents: write      # GitHub release
+      packages: write      # ghcr.io images and chart
+      id-token: write      # keyless signing and attestations
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: The tag points at a commit on main
+        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Install cosign
+        run: go install github.com/sigstore/cosign/v3/cmd/cosign@v3.1.6
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: v4.3.3
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build, push and sign the images
+        id: images
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          for pair in manager:switchyard clone:switchyard-clone uploader:switchyard-uploader \
+                      entrypoint:switchyard-entrypoint fakecli:switchyard-fakecli; do
+            target="${pair%%:*}"
+            image="$REGISTRY/${pair#*:}"
+            docker buildx build --target "$target" --platform "$PLATFORMS" \
+              --sbom=true --provenance=mode=max \
+              --label org.opencontainers.image.source="https://github.com/$GITHUB_REPOSITORY" \
+              --label org.opencontainers.image.version="$version" \
+              --label org.opencontainers.image.revision="$GITHUB_SHA" \
+              --label org.opencontainers.image.licenses=Apache-2.0 \
+              -t "$image:$version" --metadata-file "meta-$target.json" --push .
+            digest="$(jq -r '."containerimage.digest"' "meta-$target.json")"
+            cosign sign --yes "$image@$digest"
+            echo "$target=$digest" >>"$GITHUB_OUTPUT"
+            echo "$image@$digest" >>digests.txt
+          done
+
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ env.REGISTRY }}/switchyard
+          subject-digest: ${{ steps.images.outputs.manager }}
+          push-to-registry: true
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ env.REGISTRY }}/switchyard-clone
+          subject-digest: ${{ steps.images.outputs.clone }}
+          push-to-registry: true
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ env.REGISTRY }}/switchyard-uploader
+          subject-digest: ${{ steps.images.outputs.uploader }}
+          push-to-registry: true
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ env.REGISTRY }}/switchyard-entrypoint
+          subject-digest: ${{ steps.images.outputs.entrypoint }}
+          push-to-registry: true
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ env.REGISTRY }}/switchyard-fakecli
+          subject-digest: ${{ steps.images.outputs.fakecli }}
+          push-to-registry: true
+
+      - name: Package, push and sign the chart
+        id: chart
+        env:
+          MANAGER: ${{ steps.images.outputs.manager }}
+          CLONE: ${{ steps.images.outputs.clone }}
+          UPLOADER: ${{ steps.images.outputs.uploader }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          python3 hack/set-chart-digests.py charts/switchyard/values.yaml \
+            manager="$MANAGER" clone="$CLONE" uploader="$UPLOADER"
+          helm package charts/switchyard --version "$version" --app-version "$version" -d dist
+          printf '%s' "$GH_TOKEN" | helm registry login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          helm push "dist/switchyard-$version.tgz" "oci://$REGISTRY/charts" 2>&1 | tee push.txt
+          digest="$(awk '/^Digest:/{print $2}' push.txt)"
+          case "$digest" in sha256:*) ;; *) echo "no chart digest in helm push output" >&2; exit 1 ;; esac
+          cosign sign --yes "$REGISTRY/charts/switchyard@$digest"
+          echo "digest=$digest" >>"$GITHUB_OUTPUT"
+          echo "$REGISTRY/charts/switchyard@$digest" >>digests.txt
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ env.REGISTRY }}/charts/switchyard
+          subject-digest: ${{ steps.chart.outputs.digest }}
+          push-to-registry: true
+
+      - name: Verify what was published
+        run: |
+          set -euo pipefail
+          while read -r ref; do
+            cosign verify "$ref" \
+              --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+              --certificate-identity "https://github.com/$GITHUB_REPOSITORY/.github/workflows/release.yml@$GITHUB_REF" >/dev/null
+            gh attestation verify "oci://$ref" --repo "$GITHUB_REPOSITORY" >/dev/null
+            echo "verified $ref"
+          done <digests.txt
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          pre=""
+          case "$GITHUB_REF_NAME" in *-*) pre="--prerelease" ;; esac
+          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes $pre \
+            --title "$GITHUB_REF_NAME" digests.txt

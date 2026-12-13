@@ -48,4 +48,24 @@ Copy this into the release issue.
 
 ## How a release is cut
 
-The signed release pipeline ([#37](https://github.com/shawnazar/switchyard/issues/37)) tags, builds, signs and publishes. Publishing needs the maintainer's approval in the `release` environment. No long-lived signing keys exist: signing is keyless.
+The release workflow (`.github/workflows/release.yml`, [ADR 0011](adr/0011-release-pipeline.md)) does the work; the maintainer only tags and approves.
+
+1. Merge everything for the release to `main` and check the criteria above.
+2. Tag the commit on `main`, for example `git tag -s v0.1.0-rc.1 && git push origin v0.1.0-rc.1`. Only maintainers can create `v*` tags.
+3. Approve the run in the `release` environment. The job builds every image for `linux/amd64` and `linux/arm64`, pushes them to `ghcr.io/shawnazar`, signs them with cosign keyless signing, attaches SBOM and provenance, pins the digests into the chart, pushes the chart to `oci://ghcr.io/shawnazar/charts/switchyard`, signs it, verifies everything it published, and creates the GitHub release with the list of digests. A tag with a `-` is a pre-release.
+
+No signing keys or registry tokens exist outside a run.
+
+## Verifying a release
+
+Every image and the chart can be checked against the digests on the GitHub release:
+
+```sh
+ref=ghcr.io/shawnazar/switchyard@sha256:REPLACE_ME
+cosign verify "$ref" \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  --certificate-identity https://github.com/shawnazar/switchyard/.github/workflows/release.yml@refs/tags/v0.1.0
+gh attestation verify "oci://$ref" --repo shawnazar/switchyard
+```
+
+The same works for `switchyard-clone`, `switchyard-uploader`, `switchyard-entrypoint`, `switchyard-fakecli` and `charts/switchyard`.
