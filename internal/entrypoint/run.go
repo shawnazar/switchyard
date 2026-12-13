@@ -264,11 +264,13 @@ func withDefaults(o Options) Options {
 }
 
 // environment is the CLI's whole environment: a fixed base, the adapter's
-// variables, the variables it passes through, and TRACEPARENT and OTEL_*.
+// variables, the variables it passes through, TRACEPARENT, the proxy
+// variables, and OTEL_*.
 // Nothing else from the pod reaches the CLI.
 func environment(a Adapter, o Options) []string {
 	env := []string{"PATH=/usr/local/bin:/usr/bin:/bin"}
-	for _, k := range []string{"HOME", "TMPDIR", "TRACEPARENT"} {
+	for _, k := range []string{"HOME", "TMPDIR", "TRACEPARENT",
+		"HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy", "NO_PROXY", "no_proxy"} {
 		if v := o.Getenv(k); v != "" {
 			env = append(env, k+"="+v)
 		}

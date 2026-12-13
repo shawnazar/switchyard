@@ -42,6 +42,8 @@ Kubernetes: `>=1.30.0-0`
 | jobImages.clone.repository | string | `"ghcr.io/shawnazar/switchyard-clone"` | Clone init container image repository. |
 | jobImages.uploader.digest | string | `""` | Uploader image digest (`sha256:...`). Required. |
 | jobImages.uploader.repository | string | `"ghcr.io/shawnazar/switchyard-uploader"` | Uploader sidecar image repository. |
+| jobProxy.httpsProxy | string | `""` | HTTP CONNECT proxy for job pods, such as http://egress-proxy.egress:3128. Set as HTTPS_PROXY and HTTP_PROXY on the clone, cli and uploader containers. TLS stays end to end; the proxy must allow the CLI vendor's API, the git host and the S3 endpoint. |
+| jobProxy.noProxy | string | `""` | Comma-separated hosts reached without the proxy, set as NO_PROXY. |
 | leaderElection.enabled | bool | `true` | Use leader election, so a second replica can take over. |
 | logLevel | string | `"info"` | Log level: debug, info or error. |
 | metrics.enabled | bool | `true` | Serve metrics on :8443 behind Kubernetes authentication and authorization. |

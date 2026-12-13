@@ -134,9 +134,9 @@ See the [threat model](threat-model.md) for who is trusted with what and what an
 - `automountServiceAccountToken: false`.
 - Sandbox runtime required by default ([ADR 0005](adr/0005-sandbox-required-by-default.md)). `sandbox.runtimeClassName` defaults to `gvisor`; Kata or any RuntimeClass works, overridable per route or run. With `sandbox.required: true` (default) a run without one gets `Admitted=False, reason=SandboxRequired`. `sandbox.required: false` is an explicit opt-out for kind and similar clusters; those runs get an `Unsandboxed` warning condition and Event.
 - Credentials only through `env` with `secretKeyRef`, one credential per container. No Secret volumes.
-- No environment passthrough except `TRACEPARENT` and `OTEL_*`. Admission refuses variables that change the provider or billing, such as `ANTHROPIC_API_KEY`, `ANTHROPIC_BASE_URL` or `CLAUDE_CODE_USE_*`.
+- No environment passthrough except `TRACEPARENT`, `OTEL_*` and the operator's proxy variables (`HTTPS_PROXY`, `HTTP_PROXY`, `NO_PROXY`, set from the chart, never from a task). Admission refuses variables that change the provider or billing, such as `ANTHROPIC_API_KEY`, `ANTHROPIC_BASE_URL` or `CLAUDE_CODE_USE_*`.
 - Images pinned by digest, supplied per route or per run.
-- Default-deny NetworkPolicy with an egress allowlist per CLI (provider API hosts, the Git host, the S3 endpoint, DNS).
+- Default-deny NetworkPolicy with an egress allowlist per CLI (provider API hosts, the Git host, the S3 endpoint, DNS), or an HTTP CONNECT proxy that allows only those hosts ([Integrations](integrations.md#outbound-proxy)).
 
 ### Controller
 

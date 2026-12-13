@@ -163,8 +163,17 @@ func (g *git) env() []string {
 	for i, kv := range cfg {
 		env = append(env, fmt.Sprintf("GIT_CONFIG_KEY_%d=%s", i, kv[0]), fmt.Sprintf("GIT_CONFIG_VALUE_%d=%s", i, kv[1]))
 	}
+	// The operator's outbound proxy, if any, is the only thing inherited.
+	for _, k := range proxyEnv {
+		if v, ok := os.LookupEnv(k); ok {
+			env = append(env, k+"="+v)
+		}
+	}
 	return env
 }
+
+// proxyEnv are the proxy variables git reads, as the job builder sets them.
+var proxyEnv = []string{"HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy", "NO_PROXY", "no_proxy"}
 
 func (g *git) run(ctx context.Context, args ...string) (string, error) {
 	bin := g.o.Git

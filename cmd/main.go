@@ -114,6 +114,10 @@ func main() {
 			}
 			return nil
 		})
+	flag.StringVar(&jobCfg.Proxy.HTTPSProxy, "job-https-proxy", "",
+		"HTTP CONNECT proxy URL for job pods, set as HTTPS_PROXY and HTTP_PROXY. Empty means none.")
+	flag.StringVar(&jobCfg.Proxy.NoProxy, "job-no-proxy", "",
+		"Comma-separated hosts job pods reach without the proxy, set as NO_PROXY.")
 	flag.Func("watch-namespaces",
 		"Comma-separated namespaces whose AgentTasks the controller runs. Empty means all namespaces. "+
 			"Set it when RBAC for Jobs and pods is granted per namespace.",

@@ -114,6 +114,9 @@ func TestGolden(t *testing.T) {
 		LocalObjectReference: corev1.LocalObjectReference{Name: "prompts"}, Key: "task",
 	}
 
+	proxied := config()
+	proxied.Proxy = Proxy{HTTPSProxy: "http://proxy.example.com:3128", NoProxy: "s3.example.internal,.svc"}
+
 	for _, tc := range []struct {
 		name        string
 		cfg         Config
@@ -126,6 +129,7 @@ func TestGolden(t *testing.T) {
 		{name: "unsandboxed", cfg: unsandboxed, task: minimalTask(), attempt: 1, unsandboxed: true},
 		{name: "prompt-configmap", cfg: config(), task: promptCM, attempt: 1},
 		{name: "prompt-secret", cfg: config(), task: promptSecret, attempt: 1},
+		{name: "proxy", cfg: proxied, task: fullTask(), attempt: 1},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			res, err := Build(tc.cfg, tc.task, account(), tc.attempt)

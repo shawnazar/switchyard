@@ -57,6 +57,14 @@ sandbox:
   # -- Other RuntimeClasses tasks may request.
   allowedRuntimeClasses: []
 
+jobProxy:
+  # -- HTTP CONNECT proxy for job pods, such as http://egress-proxy.egress:3128. Set as
+  # HTTPS_PROXY and HTTP_PROXY on the clone, cli and uploader containers. TLS stays end to
+  # end; the proxy must allow the CLI vendor's API, the git host and the S3 endpoint.
+  httpsProxy: ""
+  # -- Comma-separated hosts reached without the proxy, set as NO_PROXY.
+  noProxy: ""
+
 # -- How long an account cools down after a usage limit with no reported reset time.
 defaultCooldown: 1h
 

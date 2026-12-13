@@ -57,6 +57,12 @@ spec:
             - --watch-namespaces={{ join "," . }}
             {{- end }}
             - --default-cooldown={{ .Values.defaultCooldown }}
+            {{- with .Values.jobProxy.httpsProxy }}
+            - --job-https-proxy={{ . }}
+            {{- end }}
+            {{- with .Values.jobProxy.noProxy }}
+            - --job-no-proxy={{ . }}
+            {{- end }}
             - --zap-devel=false
             - --zap-log-level={{ .Values.logLevel }}
           env:

@@ -34,3 +34,7 @@ Set `tenantNamespaces` to a list to bind `-tasks` with a RoleBinding in each lis
 ## Sandbox
 
 Tasks are refused unless they run under a sandbox RuntimeClass, `gvisor` by default (`sandbox.runtimeClassName`). Allow more with `sandbox.allowedRuntimeClasses`. On a cluster without a sandbox runtime, such as kind, set `sandbox.required=false` and `sandbox.runtimeClassName=""`: tasks then run with a plain runtime and carry an `Unsandboxed` condition ([ADR 0005](adr/0005-sandbox-required-by-default.md)).
+
+## Outbound proxy
+
+If job pods reach the internet only through an HTTP CONNECT proxy, set `jobProxy.httpsProxy` (for example `http://egress-proxy.example.com:3128`) and, for hosts reached directly, `jobProxy.noProxy`. The controller sets `HTTPS_PROXY`, `HTTP_PROXY` and `NO_PROXY`, in upper and lower case, on the clone, cli and uploader containers, and the entrypoint passes them to the CLI. The proxy must allow the CLI vendor's API, the Git host and the S3 endpoint (or list the S3 endpoint in `noProxy`). See [Integrations](integrations.md#outbound-proxy).

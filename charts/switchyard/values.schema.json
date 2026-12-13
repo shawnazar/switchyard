@@ -59,6 +59,14 @@
         "allowedRuntimeClasses": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/dnsSubdomain"}}
       }
     },
+    "jobProxy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "httpsProxy": {"type": "string", "pattern": "^(https?://.+)?$"},
+        "noProxy": {"type": "string"}
+      }
+    },
     "defaultCooldown": {"type": "string", "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|ms|s|m|h))+$"},
     "logLevel": {"enum": ["debug", "info", "error"]},
     "leaderElection": {

@@ -227,6 +227,25 @@ func TestCLIGetsOnlyAllowlistedEnvAndSafeFlags(t *testing.T) {
 	}
 }
 
+func TestProxyEnvReachesTheCLI(t *testing.T) {
+	a := testAdapterStub{}
+	env := map[string]string{"HTTPS_PROXY": "http://proxy.example.com:3128", "no_proxy": ".svc", "FTP_PROXY": "x"}
+	got := environment(a, Options{Getenv: func(k string) string { return env[k] }})
+	for _, want := range []string{"HTTPS_PROXY=http://proxy.example.com:3128", "no_proxy=.svc"} {
+		if !slices.Contains(got, want) {
+			t.Errorf("CLI env lacks %s: %v", want, got)
+		}
+	}
+	if slices.Contains(got, "FTP_PROXY=x") {
+		t.Errorf("CLI env has FTP_PROXY: %v", got)
+	}
+}
+
+type testAdapterStub struct{ Adapter }
+
+func (testAdapterStub) Env() []string     { return nil }
+func (testAdapterStub) PassEnv() []string { return nil }
+
 func TestPermissionModes(t *testing.T) {
 	c := &ClaudeCode{}
 	for mode, want := range map[switchyardv1alpha1.PermissionMode]string{

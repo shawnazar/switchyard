@@ -138,6 +138,36 @@ type Config struct {
 	// UploadGraceSeconds is how long the uploader has to finish after the cli
 	// container exits. Default 120.
 	UploadGraceSeconds int64
+	// Proxy, when HTTPSProxy is set, is passed to every container of the pod.
+	Proxy Proxy
+}
+
+// Proxy is an outbound HTTP CONNECT proxy for job pods. TLS stays end to end
+// between the CLI and the vendor; the proxy only sees the destination host.
+type Proxy struct {
+	// HTTPSProxy is the proxy URL, such as http://egress-proxy.egress:3128.
+	HTTPSProxy string
+	// NoProxy lists hosts reached directly, comma separated.
+	NoProxy string
+}
+
+// env sets the proxy in the upper- and lowercase forms that git, Go and Node read.
+func (p Proxy) env() []corev1.EnvVar {
+	if p.HTTPSProxy == "" {
+		return nil
+	}
+	env := []corev1.EnvVar{
+		{Name: "HTTPS_PROXY", Value: p.HTTPSProxy},
+		{Name: "https_proxy", Value: p.HTTPSProxy},
+		{Name: "HTTP_PROXY", Value: p.HTTPSProxy},
+		{Name: "http_proxy", Value: p.HTTPSProxy},
+	}
+	if p.NoProxy != "" {
+		env = append(env,
+			corev1.EnvVar{Name: "NO_PROXY", Value: p.NoProxy},
+			corev1.EnvVar{Name: "no_proxy", Value: p.NoProxy})
+	}
+	return env
 }
 
 // Result is a built Job and what the controller must report about it.
@@ -236,6 +266,14 @@ func Build(
 	}
 	if task.Spec.Output.S3.Bucket != "" {
 		pod.InitContainers = append(pod.InitContainers, uploaderContainer(cfg, task, attempt))
+	}
+	if proxy := cfg.Proxy.env(); proxy != nil {
+		for i := range pod.InitContainers {
+			pod.InitContainers[i].Env = append(pod.InitContainers[i].Env, proxy...)
+		}
+		for i := range pod.Containers {
+			pod.Containers[i].Env = append(pod.Containers[i].Env, proxy...)
+		}
 	}
 
 	job := &batchv1.Job{

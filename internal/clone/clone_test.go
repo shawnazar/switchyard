@@ -26,6 +26,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -203,6 +204,17 @@ func TestRejectsUnsafeInput(t *testing.T) {
 	} {
 		if rep, code := Run(context.Background(), o); code != 1 || rep.Result != switchyardv1alpha1.RunResultFailed {
 			t.Errorf("%+v: exit %d, report %+v", o, code, rep)
+		}
+	}
+}
+
+func TestProxyIsInherited(t *testing.T) {
+	t.Setenv("https_proxy", "http://proxy.example.com:3128")
+	t.Setenv("NO_PROXY", ".svc")
+	env := (&git{o: Options{GitURL: exampleURL}}).env()
+	for _, want := range []string{"https_proxy=http://proxy.example.com:3128", "NO_PROXY=.svc"} {
+		if !slices.Contains(env, want) {
+			t.Errorf("git env lacks %s", want)
 		}
 	}
 }

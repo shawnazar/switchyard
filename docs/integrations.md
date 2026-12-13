@@ -123,6 +123,18 @@ switchyard never creates or reads login Secrets ([ADR 0003](adr/0003-controller-
 
 Use one of these rather than hand-made Secrets; hand-made Secrets are a development shortcut. Each produces a plain Secret in every namespace whose runs use the login ([ADR 0006](adr/0006-jobs-run-in-the-run-namespace.md)). The `AgentAccount` in the operator namespace names it through `secretRef`. Grant nobody `get` on Secrets in those namespaces.
 
+## Outbound proxy
+
+Clusters that send egress through an HTTP CONNECT proxy set `jobProxy.httpsProxy` and `jobProxy.noProxy` in the chart (flags `--job-https-proxy` and `--job-no-proxy`). Every container of the job pod gets `HTTPS_PROXY`, `HTTP_PROXY` and `NO_PROXY` in upper and lower case. git in the clone container, the CLI (through the entrypoint) and the uploader's S3 client all honor them. Tasks cannot set or change them.
+
+A CONNECT proxy only opens a TCP tunnel to the host the client names. TLS runs end to end between the CLI and the vendor's API, so the proxy sees the destination host and nothing else. This is not base-URL interception: the CLI still talks to the vendor's own endpoint with its own certificate checks, and [ADR 0001](adr/0001-job-runner-not-proxy.md) holds. A proxy that terminates TLS with its own CA is a different thing and is not supported.
+
+The proxy's allowlist needs:
+
+- the CLI vendor's API host (for Claude Code, `api.anthropic.com`);
+- the Git host of each workspace URL;
+- the S3 endpoint, unless it is in `noProxy` (in-cluster endpoints usually are, for example `.svc`).
+
 ## S3-compatible output
 
 Any S3-compatible store works: AWS S3, MinIO, SeaweedFS. The run's `output.s3` gives the endpoint, bucket, prefix and credentials (as `secretKeyRef`, passed to the job pod only). Path-style addressing is the default (`addressing: Path`); set `VirtualHosted` for stores that need bucket-in-hostname URLs. `region` defaults to `us-east-1` for request signing. The credentials need only `s3:PutObject` on the prefix.
