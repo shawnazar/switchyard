@@ -1,6 +1,6 @@
 # Builds the manager image (default target) and the fake CLI test image (target fakecli).
 # Base images are pinned by digest; Renovate keeps them current.
-ARG BASE_IMAGE=docker.io/library/golang:1.26-bookworm@sha256:3b99e9aac875be108f84977411858dff8155b1ee26f154a4c025139f7b3353ff
+ARG BASE_IMAGE=docker.io/library/golang:1.26.12-bookworm@sha256:3b99e9aac875be108f84977411858dff8155b1ee26f154a4c025139f7b3353ff
 FROM ${BASE_IMAGE} AS builder
 ARG TARGETOS
 ARG TARGETARCH
