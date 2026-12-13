@@ -26,6 +26,7 @@ Status: design. It describes the intended design in the [ADRs](adr/0001-job-runn
 - A run may use a login only if its namespace matches the login's `allowedNamespaces` and its image matches `allowedImages` ([ADR 0006](adr/0006-jobs-run-in-the-run-namespace.md)). This applies to pinned runs too, so naming someone else's `AgentAccount` fails with `AccountNotAllowed`.
 - Tenants cannot create or change `AgentAccount`s: they live in the operator namespace. A person has at most one login per CLI ([ADR 0007](adr/0007-one-login-per-owner-and-cli.md)).
 - **Residual risk:** anyone who can create pods or read Secrets in a namespace that holds a login can reach that login without switchyard. Keep a person's logins only in namespaces that person controls, and grant nobody `get` on Secrets there.
+- **Secrets named by a task:** an AgentTask can reference Secrets for its prompt, Git and S3 credentials. Only names listed in the Namespace annotation `switchyard.shawnazar.me/allowed-secrets` are admitted, so creating AgentTasks does not grant reach to other Secrets ([ADR 0012](adr/0012-task-secret-allowlist.md)). Never list a login Secret there.
 
 ## What a malicious repository or prompt can reach
 

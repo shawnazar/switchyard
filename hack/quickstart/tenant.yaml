@@ -7,6 +7,9 @@ metadata:
   name: team-a
   labels:
     switchyard.shawnazar.me/owner: alice
+  annotations:
+    # Secrets that AgentTasks in this namespace may reference (ADR 0012).
+    switchyard.shawnazar.me/allowed-secrets: s3-creds
 ---
 apiVersion: v1
 kind: Secret

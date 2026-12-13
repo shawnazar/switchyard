@@ -22,6 +22,7 @@ spec:
   prompt: |
     Fix the flaky test in pkg/cache and explain the cause.
   # or: promptFrom: {configMapKeyRef: {name: prompts, key: fix-flaky}}
+  #     (a secretKeyRef also works; every Secret a task names must be allowed by its Namespace, see ADR 0012)
   workspace:
     gitURL: https://github.com/example/app.git
     commit: 3f2a9c1e5b7d4a6f8e0c2b4d6a8f0e2c4b6d8a0f   # full 40-char SHA
@@ -41,8 +42,8 @@ spec:
       bucket: switchyard-runs
       prefix: team-a/
       credentials:
-        accessKeyID: {secretKeyRef: {name: s3-creds, key: access-key-id}}
-        secretAccessKey: {secretKeyRef: {name: s3-creds, key: secret-access-key}}
+        accessKeyID: {name: s3-creds, key: access-key-id}
+        secretAccessKey: {name: s3-creds, key: secret-access-key}
   held: false
   sandbox:
     runtimeClassName: gvisor   # optional override of the route or chart default

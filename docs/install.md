@@ -31,6 +31,21 @@ By default `-tasks` is bound with a ClusterRoleBinding: the controller can creat
 
 Set `tenantNamespaces` to a list to bind `-tasks` with a RoleBinding in each listed namespace instead. The controller then watches tasks, Jobs and pods only there (`--watch-namespaces`), and has no Job or pod access anywhere else. Tasks in other namespaces are ignored. Add a namespace by upgrading the release.
 
+## Secrets that tasks may reference
+
+A task can name Secrets in its namespace: a prompt, Git credentials and S3 credentials. Each one must be listed in an annotation on the Namespace, or the `task-secrets` policy refuses the task ([ADR 0012](adr/0012-task-secret-allowlist.md)):
+
+```yaml
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: team-a
+  annotations:
+    switchyard.shawnazar.me/allowed-secrets: s3-creds,git-creds
+```
+
+With no annotation, tasks there can reference no Secret. List only Secrets meant for tasks. Keep other Secrets, such as a service's own tokens, out of the list, or in another namespace. The login Secret comes from the AgentAccount and needs no entry. The policy is part of `admissionPolicies`; with that disabled, nothing enforces the list.
+
 ## Sandbox
 
 Tasks are refused unless they run under a sandbox RuntimeClass, `gvisor` by default (`sandbox.runtimeClassName`). Allow more with `sandbox.allowedRuntimeClasses`. On a cluster without a sandbox runtime, such as kind, set `sandbox.required=false` and `sandbox.runtimeClassName=""`: tasks then run with a plain runtime and carry an `Unsandboxed` condition ([ADR 0005](adr/0005-sandbox-required-by-default.md)).

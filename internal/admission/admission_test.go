@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -135,13 +136,22 @@ func waitForPolicies() error {
 		if jerr == nil {
 			_ = c.Delete(ctx, j)
 		}
+		tk := task("probe")
+		tk.Spec.Workspace.Credentials = sel("probe")
+		terr := c.Create(ctx, tk)
+		if terr == nil {
+			_ = c.Delete(ctx, tk)
+		}
 		if err != nil && strings.Contains(err.Error(), "operator namespace") &&
-			jerr != nil && strings.Contains(jerr.Error(), "envFrom") {
+			jerr != nil && strings.Contains(jerr.Error(), "envFrom") &&
+			terr != nil && strings.Contains(terr.Error(), "not listed") {
 			return nil
 		}
 		time.Sleep(200 * time.Millisecond)
 	}
-	return errors.New("admission policies were not enforced within 30s")
+	tk := task("probe2")
+	tk.Spec.Workspace.Credentials = sel("probe")
+	return fmt.Errorf("admission policies were not enforced within 30s; task probe: %v", c.Create(ctx, tk))
 }
 
 func account(name, ns string) *switchyardv1alpha1.AgentAccount {
@@ -286,4 +296,99 @@ func TestJobCredentials(t *testing.T) {
 	j.Spec.Template.Spec.Containers[0].Env = append(j.Spec.Template.Spec.Containers[0].Env,
 		corev1.EnvVar{Name: "ANTHROPIC_BASE_URL", Value: "https://example.com"})
 	allowed(t, j)
+}
+
+const allowAnnotation = "switchyard.shawnazar.me/allowed-secrets"
+
+func task(name string) *switchyardv1alpha1.AgentTask {
+	held := true
+	return &switchyardv1alpha1.AgentTask{
+		ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: teamNS},
+		Spec: switchyardv1alpha1.AgentTaskSpec{
+			CLI:        switchyardv1alpha1.CLIClaudeCode,
+			Image:      "registry.example.com/cli@sha256:" + strings.Repeat("0", 64),
+			AccountRef: "alice-claude-code",
+			Held:       &held,
+			Prompt:     "Summarize open TODOs.",
+			Workspace: switchyardv1alpha1.Workspace{
+				GitURL: "https://git.example.com/app.git",
+				Commit: strings.Repeat("a", 40),
+			},
+		},
+	}
+}
+
+func sel(name string) *corev1.SecretKeySelector {
+	return &corev1.SecretKeySelector{LocalObjectReference: corev1.LocalObjectReference{Name: name}, Key: "k"}
+}
+
+func withS3(t *switchyardv1alpha1.AgentTask, ak, sk string) *switchyardv1alpha1.AgentTask {
+	t.Spec.Output.S3 = switchyardv1alpha1.S3Output{
+		Endpoint: "https://s3.example.com", Bucket: "runs",
+		Credentials: switchyardv1alpha1.S3Credentials{AccessKeyID: sel(ak), SecretAccessKey: sel(sk)},
+	}
+	return t
+}
+
+func TestTaskSecrets(t *testing.T) {
+	// Without the allowlist, a task that references no Secret is admitted and
+	// one that references any Secret is refused.
+	allowed(t, task("plain"))
+	p := task("prompt-secret")
+	p.Spec.Prompt = ""
+	p.Spec.PromptFrom.SecretKeyRef = sel("prompts")
+	denied(t, c.Create(ctx, p), "not listed")
+
+	ns := &corev1.Namespace{}
+	if err := c.Get(ctx, client.ObjectKey{Name: teamNS}, ns); err != nil {
+		t.Fatal(err)
+	}
+	ns.Annotations = map[string]string{allowAnnotation: "prompts, s3-creds,git"}
+	if err := c.Update(ctx, ns); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_ = c.Get(ctx, client.ObjectKey{Name: teamNS}, ns)
+		delete(ns.Annotations, allowAnnotation)
+		_ = c.Update(ctx, ns)
+	})
+
+	// The policy sees the Namespace through an informer, which may lag.
+	deadline := time.Now().Add(15 * time.Second)
+	for {
+		err := c.Create(ctx, p)
+		if err == nil {
+			t.Cleanup(func() { _ = c.Delete(ctx, p) })
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("listed prompt Secret still refused: %v", err)
+		}
+		time.Sleep(200 * time.Millisecond)
+		p.ResourceVersion = ""
+	}
+
+	allowed(t, withS3(task("s3-listed"), "s3-creds", "s3-creds"))
+	denied(t, c.Create(ctx, withS3(task("s3-other"), "s3-creds", "controller-token")), "not listed: controller-token")
+
+	w := task("git-listed")
+	w.Spec.Workspace.Credentials = sel("git")
+	allowed(t, w)
+	w = task("git-other")
+	w.Spec.Workspace.Credentials = sel("ssh-key")
+	denied(t, c.Create(ctx, w), "not listed: ssh-key")
+
+	// Changing a reference later is checked too.
+	u := withS3(task("later"), "s3-creds", "s3-creds")
+	allowed(t, u)
+	u.Spec.Output.S3.Credentials.SecretAccessKey = sel("ssh-key")
+	if err := c.Update(ctx, u); err == nil || !strings.Contains(err.Error(), "immutable") {
+		denied(t, err, "not listed: ssh-key")
+	}
+
+	// The allowlist in one namespace does not cover another.
+	o := task("elsewhere")
+	o.Namespace = operatorNS
+	o.Spec.Workspace.Credentials = sel("git")
+	denied(t, c.Create(ctx, o), "not listed")
 }
