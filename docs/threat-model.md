@@ -47,6 +47,15 @@ It **cannot**, by design ([ADR 0008](adr/0008-job-pod-shape-and-credential-separ
 
 **Mitigations for the remaining reach:** a sandbox runtime between the pod and the node kernel ([ADR 0005](adr/0005-sandbox-required-by-default.md)), restricted pod security, a read-only root filesystem, default-deny egress with an allowlist, and treating every artifact as untrusted input to whatever consumes it next.
 
+## Keeping tokens out of status, Events and logs
+
+The controller never holds a login, but text from a job pod reaches it: the CLI container's report quotes the CLI's own errors, and a misbehaving tool or a prompt injection can make the CLI print a token. `internal/redact` replaces credential-shaped strings (provider and Git host tokens, AWS key ids, JWTs, `Authorization` values, `key=value` secrets, URL credentials, and long opaque strings other than hex) with `[REDACTED]`:
+
+- in each container, before a report or upload error is written to the termination message or the pod log;
+- in the controller, again, before a message reaches the task's status, conditions, Events or logs, since a container can ignore the contract. A quota meter whose kind looks like a credential becomes `unknown`.
+
+Tests run a fake CLI that prints a token in its error, and feed the controller a report that bypasses the container's redaction; neither token appears in status, Events, account state or controller logs. The CLI's own output (`stream.jsonl`, `result.json`, the patch) is the task's artifact and is not redacted: it goes only to the task's bucket. Traces arrive in v0.3 and will carry only switchyard's own attributes.
+
 ## What a stolen login allows
 
 A login token lets its holder use that person's subscription or API key until it is revoked: spend quota, run prompts as them, and possibly reach account details the provider exposes to that token.

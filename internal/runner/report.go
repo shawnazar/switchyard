@@ -27,6 +27,7 @@ import (
 	"os"
 
 	switchyardv1alpha1 "github.com/shawnazar/switchyard/api/v1alpha1"
+	"github.com/shawnazar/switchyard/internal/redact"
 )
 
 // Exit codes of the CLI container. Any other non-zero code is an ordinary failure.
@@ -91,6 +92,8 @@ func (r Report) Encode() ([]byte, error) {
 	if r.Result == "" {
 		return nil, errors.New("report has no result")
 	}
+	// The message can quote the CLI's own errors; never let it carry a credential.
+	r.Message = redact.String(r.Message)
 	b, err := json.Marshal(r)
 	if err != nil {
 		return nil, err

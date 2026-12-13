@@ -58,7 +58,7 @@ func TestReportRoundTrip(t *testing.T) {
 }
 
 func TestReportTooLarge(t *testing.T) {
-	_, err := Report{Result: switchyardv1alpha1.RunResultFailed, Message: strings.Repeat("x", MaxReportBytes)}.Encode()
+	_, err := Report{Result: switchyardv1alpha1.RunResultFailed, Message: strings.Repeat("x ", MaxReportBytes)}.Encode()
 	if !errors.Is(err, ErrReportTooLarge) {
 		t.Fatalf("want ErrReportTooLarge, got %v", err)
 	}
@@ -70,5 +70,16 @@ func TestReportNeedsResult(t *testing.T) {
 	}
 	if _, err := ParseReport([]byte(`{"message":"x"}`)); err == nil {
 		t.Fatal("parsed a report with no result")
+	}
+}
+
+func TestEncodeRedactsTheMessage(t *testing.T) {
+	tok := "ghp_" + strings.Repeat("Qz7", 12)
+	b, err := Report{Result: switchyardv1alpha1.RunResultFailed, Message: "push failed: " + tok}.Encode()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(b), tok) {
+		t.Fatalf("token in report: %s", b)
 	}
 }

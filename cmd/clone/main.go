@@ -27,6 +27,7 @@ import (
 	"syscall"
 
 	"github.com/shawnazar/switchyard/internal/clone"
+	"github.com/shawnazar/switchyard/internal/redact"
 	"github.com/shawnazar/switchyard/internal/runner"
 )
 
@@ -47,7 +48,7 @@ func main() {
 		fmt.Fprintln(os.Stderr, "clone: writing report:", err)
 	}
 	if rep.Message != "" {
-		fmt.Fprintln(os.Stderr, "clone:", rep.Message)
+		fmt.Fprintln(os.Stderr, "clone:", redact.String(rep.Message))
 	}
 	os.Exit(code)
 }

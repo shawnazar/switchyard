@@ -29,6 +29,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/shawnazar/switchyard/internal/redact"
 	"github.com/shawnazar/switchyard/internal/upload"
 )
 
@@ -38,7 +39,7 @@ func main() {
 	cfg, err := upload.FromEnv(os.Getenv)
 	if err != nil {
 		write(upload.Report{Errors: []string{err.Error()}})
-		fmt.Fprintln(os.Stderr, err)
+		fmt.Fprintln(os.Stderr, redact.String(err.Error()))
 		os.Exit(1)
 	}
 	stop := make(chan os.Signal, 1)
@@ -52,7 +53,7 @@ func main() {
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 	r := upload.Upload(ctx, cfg)
-	write(r)
+	write(r) // redacts r.Errors in place
 	for _, e := range r.Errors {
 		fmt.Fprintln(os.Stderr, e)
 	}
@@ -60,7 +61,10 @@ func main() {
 	// does not decide the pod's outcome.
 }
 
+// write puts the report in the termination message. Errors can quote S3 or
+// network messages; they are redacted before they leave the pod.
 func write(r upload.Report) {
+	redact.Strings(r.Errors)
 	b, err := json.Marshal(r)
 	if err != nil || len(b) > 4096 {
 		b = []byte(`{"errors":["report too large"]}`)

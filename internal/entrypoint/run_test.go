@@ -82,6 +82,12 @@ func fakeCLI(mode string) int {
 		emit(map[string]any{kType: kResult, kSubtype: "error_during_execution", kIsError: true,
 			"errors": []string{"usage limit"}})
 		return 1
+	case "leak":
+		// A CLI that quotes a credential in its error, as a misbehaving tool or a
+		// prompt injection might.
+		emit(map[string]any{kType: kResult, kSubtype: "error_during_execution", kIsError: true,
+			"errors": []string{"auth failed with token " + leakedToken() + " for https://x-access-token:" + leakedToken() + "@git.example.com"}})
+		return 1
 	case "max-turns":
 		emit(map[string]any{kType: kResult, kSubtype: "error_max_turns", kIsError: true, "num_turns": 2})
 		return 1
@@ -255,6 +261,23 @@ func TestMaxTurnsIsFailed(t *testing.T) {
 	if r.code != 1 || r.rep.Result != switchyardv1alpha1.RunResultFailed ||
 		!strings.Contains(r.rep.Message, "error_max_turns") {
 		t.Fatalf("exit %d, report %+v", r.code, r.rep)
+	}
+}
+
+// leakedToken is token-shaped, built at run time so secret scanners ignore this file.
+func leakedToken() string { return "sk-ant-oat01-" + strings.Repeat("Qz7", 30) }
+
+func TestReportNeverCarriesAToken(t *testing.T) {
+	r := runFake(t, "leak", nil)
+	b, err := r.rep.Encode()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(b), leakedToken()) || strings.Contains(string(b), "Qz7Qz7") {
+		t.Fatalf("token in the termination report: %s", b)
+	}
+	if !strings.Contains(string(b), "[REDACTED]") || !strings.Contains(string(b), "auth failed") {
+		t.Fatalf("want a redacted but useful message, got %s", b)
 	}
 }
 

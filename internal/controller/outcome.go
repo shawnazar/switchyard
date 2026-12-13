@@ -34,6 +34,7 @@ import (
 
 	switchyardv1alpha1 "github.com/shawnazar/switchyard/api/v1alpha1"
 	"github.com/shawnazar/switchyard/internal/job"
+	"github.com/shawnazar/switchyard/internal/redact"
 	"github.com/shawnazar/switchyard/internal/runner"
 )
 
@@ -91,6 +92,14 @@ func classify(j *batchv1.Job, pod *corev1.Pod, task *switchyardv1alpha1.AgentTas
 			rep, err := runner.ParseReport([]byte(t.Message))
 			if err == nil {
 				o.quota, o.usage, o.message = rep.Quota, rep.Usage, rep.Message
+				// A meter's kind is free text from the report; a credential-shaped one is dropped.
+				if o.quota != nil {
+					for i := range o.quota.Meters {
+						if k := o.quota.Meters[i].Kind; redact.String(k) != k {
+							o.quota.Meters[i].Kind = "unknown"
+						}
+					}
+				}
 			}
 			switch t.ExitCode {
 			case 0:

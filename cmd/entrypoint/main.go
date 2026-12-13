@@ -28,6 +28,7 @@ import (
 
 	switchyardv1alpha1 "github.com/shawnazar/switchyard/api/v1alpha1"
 	"github.com/shawnazar/switchyard/internal/entrypoint"
+	"github.com/shawnazar/switchyard/internal/redact"
 	"github.com/shawnazar/switchyard/internal/runner"
 )
 
@@ -42,7 +43,7 @@ func main() {
 	if err := rep.Write(log); err != nil {
 		fmt.Fprintln(os.Stderr, "entrypoint: writing report:", err)
 	}
-	fmt.Fprintf(os.Stderr, "entrypoint: %s %s\n", rep.Result, rep.Message)
+	fmt.Fprintf(os.Stderr, "entrypoint: %s %s\n", rep.Result, redact.String(rep.Message))
 	os.Exit(code)
 }
 

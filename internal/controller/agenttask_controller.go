@@ -45,6 +45,7 @@ import (
 
 	switchyardv1alpha1 "github.com/shawnazar/switchyard/api/v1alpha1"
 	"github.com/shawnazar/switchyard/internal/job"
+	"github.com/shawnazar/switchyard/internal/redact"
 	"github.com/shawnazar/switchyard/internal/slots"
 )
 
@@ -332,7 +333,9 @@ func (r *AgentTaskReconciler) finish(
 ) error {
 	now := metav1.NewTime(r.now())
 	cur.Result = o.result
-	cur.Message = truncate(o.message, maxMessage)
+	// A report comes from a container the agent controls: redact again before the
+	// message reaches status, conditions, Events or logs.
+	cur.Message = truncate(redact.String(o.message), maxMessage)
 	cur.CompletionTime = &now
 	task.Status.Result = o.result
 	task.Status.Artifacts = o.artifacts

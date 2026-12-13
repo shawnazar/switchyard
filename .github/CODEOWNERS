@@ -32,6 +32,7 @@
 /internal/clone/                @shawnazar
 /cmd/clone/                     @shawnazar
 /internal/runner/              @shawnazar
+/internal/redact/              @shawnazar
 
 # Decisions and security policy
 /docs/adr/                    @shawnazar
