@@ -47,6 +47,7 @@ nav:
   - Install: install.md
   - API reference: api.md
   - API stability: api-stability.md
+  - Releasing: releasing.md
   - Integrations: integrations.md
   - CLI images: cli-images.md
   - Threat model: threat-model.md

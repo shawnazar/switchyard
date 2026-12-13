@@ -1,6 +1,6 @@
 # Roadmap
 
-No dates. Each milestone ends with a tagged release and updated docs. v0.1 is deliberately narrow: one CLI, pinned runs, no routing. Later milestones add what real users need, and the code stays generic throughout.
+No dates. Each milestone ends with a tagged release and updated docs, cut by the [release criteria](releasing.md). v0.1 is deliberately narrow: one CLI, pinned runs, no routing. Later milestones add what real users need, and the code stays generic throughout.
 
 ## 0. Design (now)
 
