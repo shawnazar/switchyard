@@ -117,6 +117,19 @@ func TestQuota(t *testing.T) {
 	}
 }
 
+func TestModeFromPrompt(t *testing.T) {
+	r := runFake(t, context.Background(), map[string]string{
+		runner.EnvPrompt: "Summarize open TODOs.\n  fakecli-mode: quota\n"})
+	if r.code != runner.ExitQuotaExhausted {
+		t.Fatalf("exit %d, want %d", r.code, runner.ExitQuotaExhausted)
+	}
+	r = runFake(t, context.Background(), map[string]string{
+		envMode: "succeed", runner.EnvPrompt: "fakecli-mode: quota"})
+	if r.code != 0 {
+		t.Fatalf("FAKECLI_MODE should win over the prompt, exit %d", r.code)
+	}
+}
+
 func TestCrash(t *testing.T) {
 	r := runFake(t, context.Background(), map[string]string{envMode: "crash"})
 	if r.code != exitCrash {

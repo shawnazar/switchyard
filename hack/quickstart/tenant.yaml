@@ -1,0 +1,37 @@
+# The tenant side: a namespace owned by alice, and her one login for the CLI.
+# The login Secret holds a placeholder: the fake CLI calls no provider. With a
+# real login, your secret manager places this Secret; switchyard never reads it.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: team-a
+  labels:
+    switchyard.shawnazar.me/owner: alice
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: alice-claude-code
+  namespace: team-a
+type: Opaque
+stringData:
+  token: REPLACE_ME
+---
+apiVersion: switchyard.shawnazar.me/v1alpha1
+kind: AgentAccount
+metadata:
+  name: alice-claude-code
+  namespace: switchyard-system
+  labels:
+    switchyard.shawnazar.me/owner: alice
+    switchyard.shawnazar.me/cli: claude-code
+spec:
+  cli: claude-code
+  owner: alice
+  secretRef: {name: alice-claude-code, key: token}
+  allowedNamespaces:
+    matchLabels:
+      switchyard.shawnazar.me/owner: alice
+  allowedImages:
+    - localhost:5001/
+  maxConcurrent: 1

@@ -1,0 +1,89 @@
+# The quickstart as a test: the same task files, the same steps as docs/quickstart.md.
+# Run hack/quickstart.sh up first, then `make e2e`.
+apiVersion: chainsaw.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: quickstart
+spec:
+  namespace: team-a
+  timeouts:
+    assert: 4m
+  steps:
+    - name: a held task waits
+      try:
+        - apply:
+            file: ../../../_quickstart/task-succeed.yaml
+        - assert:
+            resource:
+              apiVersion: switchyard.shawnazar.me/v1alpha1
+              kind: AgentTask
+              metadata:
+                name: todos-succeed
+              status:
+                phase: Held
+    - name: released, it runs to success and uploads its results
+      try:
+        - patch:
+            resource:
+              apiVersion: switchyard.shawnazar.me/v1alpha1
+              kind: AgentTask
+              metadata:
+                name: todos-succeed
+              spec:
+                held: false
+        - assert:
+            resource:
+              apiVersion: switchyard.shawnazar.me/v1alpha1
+              kind: AgentTask
+              metadata:
+                name: todos-succeed
+              status:
+                phase: Succeeded
+                (conditions[?type == 'Unsandboxed'] | [0].status): "True"
+                (attempts[0].result): Succeeded
+                (starts_with(artifacts.result || '', 's3://runs/team-a/')): true
+      catch:
+        - describe:
+            apiVersion: switchyard.shawnazar.me/v1alpha1
+            kind: AgentTask
+        - podLogs:
+            selector: app.kubernetes.io/managed-by=switchyard
+            tail: 50
+    - name: a usage limit fails the task and cools the account down
+      try:
+        - apply:
+            file: ../../../_quickstart/task-quota.yaml
+        - patch:
+            resource:
+              apiVersion: switchyard.shawnazar.me/v1alpha1
+              kind: AgentTask
+              metadata:
+                name: todos-quota
+              spec:
+                held: false
+        - assert:
+            resource:
+              apiVersion: switchyard.shawnazar.me/v1alpha1
+              kind: AgentTask
+              metadata:
+                name: todos-quota
+              status:
+                phase: Failed
+                (attempts[0].result): QuotaExhausted
+        - assert:
+            resource:
+              apiVersion: switchyard.shawnazar.me/v1alpha1
+              kind: AgentAccount
+              metadata:
+                name: alice-claude-code
+                namespace: switchyard-system
+              status:
+                (conditions[?type == 'CoolingDown'] | [0].status): "True"
+                (lastQuotaEvent.run): team-a/todos-quota
+      catch:
+        - describe:
+            apiVersion: switchyard.shawnazar.me/v1alpha1
+            kind: AgentTask
+        - podLogs:
+            selector: app.kubernetes.io/managed-by=switchyard
+            tail: 50

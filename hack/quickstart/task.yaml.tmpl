@@ -1,0 +1,30 @@
+# A task held until something releases it, as an external scheduler would.
+# FAKECLI_MODE_LINE picks what the fake CLI does; a real CLI image would get a real prompt.
+apiVersion: switchyard.shawnazar.me/v1alpha1
+kind: AgentTask
+metadata:
+  name: TASK_NAME
+  namespace: team-a
+spec:
+  cli: claude-code
+  image: FAKECLI_IMAGE
+  accountRef: alice-claude-code
+  held: true
+  prompt: |
+    Summarize open TODOs.
+    FAKECLI_MODE_LINE
+  workspace:
+    # switchyard's own first commit: public, small, and fixed forever.
+    gitURL: https://github.com/shawnazar/switchyard.git
+    commit: 6fef08f8e34f8143b4756bd503152b01c2149885
+  settings:
+    timeoutSeconds: 300
+  output:
+    s3:
+      endpoint: http://seaweedfs.switchyard-demo.svc.cluster.local:8333
+      bucket: runs
+      prefix: team-a
+      addressing: Path
+      credentials:
+        accessKeyID: {name: s3-creds, key: access-key-id}
+        secretAccessKey: {name: s3-creds, key: secret-access-key}

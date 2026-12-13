@@ -23,6 +23,9 @@ limitations under the License.
 //   - hang: blocks until it gets SIGTERM or SIGINT, then exits 143 without a report.
 //   - crash: writes a partial stream and exits 2 without a report.
 //
+// When FAKECLI_MODE is unset, a prompt line "fakecli-mode: <mode>" picks the mode,
+// so a task can choose it: the Job passes no other environment to the CLI.
+//
 // FAKECLI_DELAY (a Go duration) waits before acting. FAKECLI_RESET_AFTER (default 1h)
 // sets how far ahead the quota reset is. Output goes to SWITCHYARD_OUTPUT_DIR and the
 // report to SWITCHYARD_TERMINATION_LOG, as for the real entrypoint.
@@ -36,6 +39,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strings"
 	"syscall"
 	"time"
 
@@ -89,7 +93,7 @@ func run(
 		now:       now,
 		startedAt: now(),
 	}
-	mode := envOr(getenv, "FAKECLI_MODE", modeSucceed)
+	mode := envOr(getenv, "FAKECLI_MODE", modeFromPrompt(getenv(runner.EnvPrompt)))
 	delay, err := duration(getenv, "FAKECLI_DELAY", 0)
 	if err == nil {
 		f.resetIn, err = duration(getenv, "FAKECLI_RESET_AFTER", time.Hour)
@@ -194,6 +198,16 @@ func (f *fake) emit(event map[string]any) {
 	b = append(b, '\n')
 	_, _ = f.stream.Write(b)
 	_, _ = f.stdout.Write(b)
+}
+
+// modeFromPrompt returns the mode named on a "fakecli-mode:" line, or succeed.
+func modeFromPrompt(prompt string) string {
+	for line := range strings.Lines(prompt) {
+		if v, ok := strings.CutPrefix(strings.TrimSpace(line), "fakecli-mode:"); ok {
+			return strings.TrimSpace(v)
+		}
+	}
+	return modeSucceed
 }
 
 func envOr(getenv func(string) string, key, def string) string {

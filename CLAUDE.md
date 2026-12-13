@@ -26,7 +26,7 @@ Kubernetes operator and Helm chart that runs official AI coding CLIs as hardened
 
 - Docs: `mkdocs build --strict` (see `.github/workflows/docs.yml` for pinned versions).
 - Go: `make test` (envtest, includes CRD validation tests), `make lint` (golangci-lint with kube-api-linter and logcheck), and `make manifests generate` must leave no diff.
-- Chainsaw e2e on kind arrives with #38. kind has no sandbox runtime, so e2e sets `sandbox.required: false`.
+- E2e: `make quickstart` (kind, local registry, fake CLI, SeaweedFS) then `make e2e` (Chainsaw, `test/e2e`). kind has no sandbox runtime, so it sets `sandbox.required: false`. CI runs the same in the e2e workflow. Real logins never run in CI.
 - API types live in `api/v1alpha1/`; they are authoritative over `docs/api.md`. Validation is CEL in kubebuilder markers, tested in `internal/controller/validation_test.go`.
 
 ## Where things live

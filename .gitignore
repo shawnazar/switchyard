@@ -47,3 +47,4 @@ credentials.json
 .copilot/
 .config/gh/
 .config/github-copilot/
+/_quickstart/

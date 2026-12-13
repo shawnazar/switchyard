@@ -165,6 +165,23 @@ func checkInvariants(t *testing.T, res *Result) {
 	checkVolumes(t, res.Job.Spec.Template.Spec)
 	for _, c := range allContainers(res.Job.Spec.Template.Spec) {
 		checkContainer(t, c)
+		checkWorkspaceBelowMount(t, c)
+	}
+}
+
+// The repository must be a directory below the volume, which the pod's user
+// creates: git refuses a repository at the root-owned emptyDir root.
+func checkWorkspaceBelowMount(t *testing.T, c corev1.Container) {
+	t.Helper()
+	for _, e := range c.Env {
+		if e.Name != "SWITCHYARD_WORKSPACE" {
+			continue
+		}
+		for _, m := range c.VolumeMounts {
+			if m.Name == workspaceVolume && !strings.HasPrefix(e.Value, m.MountPath+"/") {
+				t.Errorf("%s: workspace %s is not below its mount %s", c.Name, e.Value, m.MountPath)
+			}
+		}
 	}
 }
 
@@ -196,14 +213,14 @@ func checkVolumes(t *testing.T, spec corev1.PodSpec) {
 		}
 	}
 	for vol, cs := range users {
-		if len(cs) > 1 && vol != "workspace" && vol != "out" {
+		if len(cs) > 1 && vol != workspaceVolume && vol != "out" {
 			t.Errorf("volume %s is shared by %v", vol, cs)
 		}
 	}
 	for _, c := range spec.InitContainers {
 		if c.Name == UploaderContainer {
 			for _, m := range c.VolumeMounts {
-				if m.Name == "workspace" || (m.Name == "out" && !m.ReadOnly) {
+				if m.Name == workspaceVolume || (m.Name == "out" && !m.ReadOnly) {
 					t.Errorf("uploader mounts %s writable or sees the workspace", m.Name)
 				}
 			}

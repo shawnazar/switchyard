@@ -64,7 +64,12 @@ const (
 
 // Mount paths inside the pod.
 const (
-	workspaceDir = "/workspace"
+	workspaceMount  = "/workspace"
+	workspaceVolume = "workspace"
+	// workspaceDir is where the repository lives: a directory the clone container
+	// creates, so it is owned by the pod's user. The emptyDir root is owned by root,
+	// and git refuses a repository there ("dubious ownership").
+	workspaceDir = workspaceMount + "/repo"
 	homeDir      = "/home/agent"
 	tmpDir       = "/tmp"
 	promptDir    = "/switchyard/prompt"
@@ -340,7 +345,7 @@ func cloneContainer(cfg Config, task *switchyardv1alpha1.AgentTask) corev1.Conta
 		Env:             env,
 		SecurityContext: securityContext(),
 		Resources:       smallResources(),
-		VolumeMounts:    []corev1.VolumeMount{mount("workspace", workspaceDir), mount("tmp-clone", tmpDir)},
+		VolumeMounts:    []corev1.VolumeMount{mount(workspaceVolume, workspaceMount), mount("tmp-clone", tmpDir)},
 	}
 }
 
@@ -360,7 +365,7 @@ func cliContainer(
 		corev1.EnvVar{Name: runner.EnvTimeoutSeconds, Value: strconv.Itoa(int(timeout))},
 	)
 	mounts := []corev1.VolumeMount{
-		mount("workspace", workspaceDir), mount("home", homeDir), mount("tmp-cli", tmpDir),
+		mount(workspaceVolume, workspaceMount), mount("home", homeDir), mount("tmp-cli", tmpDir),
 		mount("out", runner.DefaultOutputDir),
 	}
 	switch from := task.Spec.PromptFrom; {
@@ -458,7 +463,7 @@ func volumes(task *switchyardv1alpha1.AgentTask) []corev1.Volume {
 	// Each container gets its own tmp, so files the clone container leaves there
 	// (such as Git credential state under HOME) never reach the cli container.
 	v := []corev1.Volume{
-		empty("workspace", "8Gi"), empty("home", "1Gi"), empty("out", "1Gi"),
+		empty(workspaceVolume, "8Gi"), empty("home", "1Gi"), empty("out", "1Gi"),
 		empty("tmp-clone", "256Mi"), empty("tmp-cli", "1Gi"),
 	}
 	if task.Spec.Output.S3.Bucket != "" {
