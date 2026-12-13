@@ -25,6 +25,7 @@ Vulnerabilities in the AI CLIs themselves should go to their vendors.
 
 - Reports go through GitHub private vulnerability reporting. The fix is developed in a private security advisory and its temporary private fork, never in a public branch.
 - Maintainers use two-factor authentication on their GitHub accounts.
+- CI scans every pull request and runs on a schedule: CodeQL (security-extended queries) for Go, `govulncheck` for known vulnerabilities in reachable code (`make vulncheck`), dependency review, gitleaks and zizmor for workflows.
 - Releases are built and signed by CI without stored signing keys (keyless signing and GitHub attestations), so there is no long-lived key to steal.
 
 ## If a secret leaks
