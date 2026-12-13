@@ -8,6 +8,15 @@ Thanks for your interest. switchyard is pre-alpha: the operator skeleton exists 
 - Report security problems privately, see [SECURITY.md](SECURITY.md).
 - Never paste credentials or raw CLI output into issues, pull requests or Discussions: no tokens, API keys, `auth.json` or other login files, kubeconfigs, Secret contents, or unredacted logs and CLI streams. CLI output can contain tokens, email addresses, account IDs and home directory paths. Redact them first (for example `REDACTED`). If you pasted something by mistake, delete it and rotate the credential, see [SECURITY.md](SECURITY.md#if-a-secret-leaks).
 - Read [docs/terms.md](docs/terms.md). Contributions that help share or pool accounts across people, or that turn switchyard into a model proxy, will not be accepted.
+- Never paste tokens, kubeconfigs or unredacted CLI output into issues, pull requests or Discussions. See [Do not paste credentials or raw output](#do-not-paste-credentials-or-raw-output).
+
+## Do not paste credentials or raw output
+
+Never paste tokens, kubeconfigs, auth files, Secret contents or unredacted CLI output into issues, pull requests or Discussions. This includes logs and output from commands such as `kubectl get`, `kubectl describe` and `kubectl logs`, which can contain credentials, tokens, certificates, private keys and personal data.
+
+Redact anything sensitive before sharing and replace it with a placeholder such as `<token>` or `<redacted>`. Share only the redacted logs and output needed to reproduce the problem.
+
+If you paste a credential by accident, treat it as compromised: revoke or rotate it as soon as possible, remove the paste if you can, and tell a maintainer privately (see [SECURITY.md](SECURITY.md)).
 
 ## Workflow
 
