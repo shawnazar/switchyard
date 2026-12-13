@@ -69,6 +69,10 @@ More detail in [docs/terms.md](docs/terms.md).
 
 switchyard is a side project maintained on a best-effort basis. There is no promised response time for issues, questions or pull requests, except security reports (see [SECURITY.md](SECURITY.md)). Releases ship when they are ready. Questions go to [Discussions](https://github.com/shawnazar/switchyard/discussions). See [GOVERNANCE.md](GOVERNANCE.md#expectations).
 
+## Who maintains it
+
+switchyard is built and maintained by [Shawn Azar](https://shawnazar.me). For paid work, such as help running switchyard, custom integrations or other engineering, reach out through [High Country Codes](https://highcountry.codes), Shawn's consultancy. Questions about the project itself belong in [Discussions](https://github.com/shawnazar/switchyard/discussions) or issues.
+
 ## Contributing
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md). Commits need a DCO sign-off. Design changes go through an ADR in [docs/adr](docs/adr). Security issues: see [SECURITY.md](SECURITY.md).
