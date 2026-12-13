@@ -20,7 +20,7 @@ switchyard is an operator and Helm chart. You describe a coding task as an `Agen
 
 ## What it is not
 
-switchyard is a **job runner, not a model proxy**. It exposes no endpoint that answers prompts, does not intercept `ANTHROPIC_BASE_URL` or similar settings, and does not modify the CLIs. Each run is the official CLI doing what it would do on your laptop, inside a locked-down pod. See [ADR 0001](docs/adr/0001-job-runner-not-proxy.md).
+switchyard is a **job runner, not a model proxy**. It exposes no endpoint that answers prompts, does not intercept `ANTHROPIC_BASE_URL` or similar settings, and does not modify the CLIs. Each run is the official CLI doing what it would do on your laptop, inside a locked-down pod. See [ADR 0001](docs/adr/0001-job-runner-not-proxy.md) and the [comparison with Kelos, Claude Code Router and LiteLLM](docs/comparison.md).
 
 Non-goals:
 

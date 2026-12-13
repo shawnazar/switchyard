@@ -33,7 +33,7 @@ Google's Gemini CLI terms restrict third-party use of its OAuth login. Gemini su
 
 ## Not a proxy
 
-switchyard does not resell, relay or expose model access. There is no endpoint that answers prompts. See [ADR 0001](adr/0001-job-runner-not-proxy.md).
+switchyard does not resell, relay or expose model access. There is no endpoint that answers prompts. See [ADR 0001](adr/0001-job-runner-not-proxy.md) and the [comparison with model gateways](comparison.md).
 
 ## Trademarks and affiliation
 

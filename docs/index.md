@@ -12,6 +12,7 @@ You create an `AgentTask`: a prompt, a pinned Git commit, and a route. switchyar
 ## Start here
 
 - [Design](design.md): goals, architecture, routing, concurrency, security.
+- [Comparison: runner vs proxy](comparison.md): how switchyard differs from Kelos, Claude Code Router and LiteLLM.
 - [API reference](api.md): `AgentTask`, `AgentRoute`, `AgentAccount` with examples.
 - [Integrations](integrations.md): sandbox runtimes (gVisor, Kata), OpenTelemetry, MLflow, Prometheus, Argo Workflows, policy engines, secret managers, S3.
 - [Terms of use](terms.md): bring your own access, logins are personal.
