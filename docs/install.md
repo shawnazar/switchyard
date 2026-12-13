@@ -13,7 +13,7 @@ The chart is published with the first release. Until then, install from a clone 
 
 | Object | Scope | Purpose |
 |---|---|---|
-| CRDs `AgentTask`, `AgentAccount` | cluster | Kept on uninstall (`crds.keep`), so removing the chart never deletes tasks or accounts. |
+| CRDs `AgentTask`, `AgentAccount` | cluster | Kept on uninstall (`crds.keep`), so removing the chart never deletes tasks or accounts. A kept CRD still belongs to the old release: reinstall with the same release name and namespace, or set `crds.enabled=false`. |
 | Deployment, ServiceAccount, metrics Service | release namespace | The controller. Restricted pod security, read-only root filesystem, no capabilities. |
 | ValidatingAdmissionPolicies | cluster | See [Admission](design.md#admission). Turn off with `admissionPolicies.enabled=false`. |
 | Role and RoleBinding | release namespace | AgentAccounts, slot Leases, leader election and events. |

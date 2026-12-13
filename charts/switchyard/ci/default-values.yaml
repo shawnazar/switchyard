@@ -12,3 +12,6 @@ jobImages:
 sandbox:
   required: false
   runtimeClassName: ""
+# ct installs each value file as a new release, so CRDs must not outlive the last one.
+crds:
+  keep: false
