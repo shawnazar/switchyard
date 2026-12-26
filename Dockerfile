@@ -34,7 +34,7 @@ FROM scratch AS entrypoint
 COPY --from=builder /workspace/entrypoint /entrypoint
 
 # Clone init container: checks out one commit with the git CLI (ADR 0008).
-FROM cgr.dev/chainguard/git@sha256:51d2c18b138513d8c67a0e42112dfbb225e8ab9a687878137b9f1efd741f42c0 AS clone
+FROM cgr.dev/chainguard/git@sha256:f5b448450c84aa50c5ca5032ad9c72e1ea58a3fe1a639f7ef0500cc7c5791958 AS clone
 COPY --from=builder /workspace/clone /usr/local/bin/clone
 USER 65532:65532
 ENTRYPOINT ["/usr/local/bin/clone"]
